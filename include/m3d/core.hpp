@@ -1,0 +1,19 @@
+#pragma once
+
+namespace m3d
+{
+    using f32 = float;
+
+    inline constexpr f32 kPi = 3.14159265358979323846f;
+    inline constexpr f32 kTwoPi = 2.0f * kPi;
+    inline constexpr f32 kDegToRad = kPi / 180.0f;
+    inline constexpr f32 kRadToDeg = 180.0f / kPi;
+
+    constexpr f32 radians(f32 deg) { return deg * kDegToRad; }
+    constexpr f32 degrees(f32 rad) { return rad * kRadToDeg; }
+    constexpr bool nearly_equal(f32 x, f32 y, f32 epsilon)
+    {
+        f32 diff = x - y;
+        return diff < 0.0f ? -diff < epsilon : diff < epsilon;
+    }
+}

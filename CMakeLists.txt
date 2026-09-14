@@ -8,4 +8,9 @@ set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_library(m3d INTERFACE)
 target_include_directories(m3d INTERFACE include)
 
-option(M3D_BUILD_TESTS	"..."	ON)
+option(M3D_BUILD_TESTS	"Build m3d unit tests"	ON)
+if(M3D_BUILD_TESTS)
+    enable_testing()
+    add_subdirectory(tests)
+endif()
+

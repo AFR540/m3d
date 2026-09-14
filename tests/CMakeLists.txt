@@ -1,0 +1,13 @@
+include(FetchContent)
+
+FetchContent_Declare(
+  Catch2
+  GIT_REPOSITORY https://github.com/catchorg/Catch2.git
+  GIT_TAG        v3.16.0
+)
+FetchContent_MakeAvailable(Catch2)
+
+add_executable(m3d_test 
+    test_core.cpp)
+target_link_libraries(m3d_test PRIVATE m3d Catch2::Catch2WithMain)
+add_test(NAME test_core COMMAND m3d_test)
