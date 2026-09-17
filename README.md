@@ -1,3 +1,5 @@
+[![CI Status](https://github.com/AFR540/m3d/actions/workflows/ci.yml/badge.svg)](https://github.com/AFR540/m3d/actions)
+
 # m3d
 
 Este proyecto consiste en una pequeña biblioteca de matemáticas 3D para gráficos en tiempo real.
