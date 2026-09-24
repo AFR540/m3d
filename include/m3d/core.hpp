@@ -14,11 +14,18 @@ namespace m3d
     constexpr f32 radians(f32 deg) { return deg * kDegToRad; }
     constexpr f32 degrees(f32 rad) { return rad * kRadToDeg; }
 
+    constexpr f32 absolute(f32 x)
+    {
+        if (x >= 0)
+            return x;
+        return -1.0f * x;
+    }
+
     constexpr bool nearly_equal(f32 x, f32 y, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
-        f32 diff = std::abs(x - y);
+        f32 diff = m3d::absolute(x - y);
         if (diff < abs_eps)
             return true;
-        return diff <= epsilon * std::max(std::abs(x), std::abs(y));
+        return diff <= epsilon * std::max(m3d::absolute(x), m3d::absolute(y));
     }
 }
