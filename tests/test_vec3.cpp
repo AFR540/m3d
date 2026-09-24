@@ -13,7 +13,7 @@ TEST_CASE("Operaciones de vectores", "[vec3]")
     REQUIRE(v[2] == 0.3f);
 
     v[1] = 2.0f;
-    REQUIRE(v[1] == 2.0f);
+    REQUIRE(v.y == 2.0f);
     v[1] = 0.2f;
 
     const m3d::Vec3 &cv = v;
