@@ -8,6 +8,8 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(Catch2)
 
 add_executable(m3d_test 
-    test_core.cpp)
+    test_core.cpp
+    test_vec3.cpp)
 target_link_libraries(m3d_test PRIVATE m3d Catch2::Catch2WithMain)
-add_test(NAME test_core COMMAND m3d_test)
+add_test(NAME test_core COMMAND m3d_test "[core]")
+add_test(NAME test_vec3 COMMAND m3d_test "[vec3]")

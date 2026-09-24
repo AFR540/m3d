@@ -1,0 +1,94 @@
+#pragma once
+#include "core.hpp"
+#include <cassert>
+
+namespace m3d
+{
+    struct Vec3
+    {
+        f32 x{}, y{}, z{};
+
+        constexpr Vec3() = default;
+        constexpr Vec3(f32 a, f32 b, f32 c) : x(a), y(b), z(c) {}
+        explicit constexpr Vec3(f32 s) : x(s), y(s), z(s) {}
+
+        f32 &operator[](int i)
+        {
+            assert(i >= 0 && i < 3);
+            switch (i)
+            {
+            case 0:
+                return x;
+            case 1:
+                return y;
+            case 2:
+                return z;
+            default:
+                assert(false);
+                return x; // This should never happen
+            }
+        }
+        const f32 &operator[](int i) const
+        {
+            assert(i >= 0 && i < 3);
+            switch (i)
+            {
+            case 0:
+                return x;
+            case 1:
+                return y;
+            case 2:
+                return z;
+            default:
+                assert(false);
+                return x; // This should never happen
+            }
+        }
+
+        Vec3 &operator+=(const Vec3 &other)
+        {
+            x += other.x;
+            y += other.y;
+            z += other.z;
+            return *this;
+        }
+
+        Vec3 &operator-=(const Vec3 &other)
+        {
+            x -= other.x;
+            y -= other.y;
+            z -= other.z;
+            return *this;
+        }
+
+        Vec3 &operator*=(f32 scalar)
+        {
+            x *= scalar;
+            y *= scalar;
+            z *= scalar;
+            return *this;
+        }
+
+        Vec3 &operator/=(f32 scalar)
+        {
+            assert(scalar != 0.0f); // Prevent division by zero
+            // Dividing by a scalar is equivalent to multiplying by its reciprocal
+            // One division and three multiplications are generally faster than three divisions.
+            // It has to be tested with nearly_equal because x *=(1.0f / scalar) might not be exactly equal to x /= scalar due to floating-point precision issues.
+            f32 invScalar = 1.0f / scalar;
+            x *= invScalar;
+            y *= invScalar;
+            z *= invScalar;
+            return *this;
+        }
+
+        bool operator==(const Vec3 &other) const = default;
+    };
+
+    constexpr bool nearly_equal(const Vec3 &a, const Vec3 &b, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
+    {
+        return nearly_equal(a.x, b.x, epsilon, abs_eps) &&
+               nearly_equal(a.y, b.y, epsilon, abs_eps) &&
+               nearly_equal(a.z, b.z, epsilon, abs_eps);
+    }
+}
