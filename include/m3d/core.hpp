@@ -1,5 +1,4 @@
 #pragma once
-#include <cmath>
 #include <algorithm>
 
 namespace m3d
@@ -16,9 +15,9 @@ namespace m3d
 
     constexpr f32 absolute(f32 x)
     {
-        if (x >= 0)
+        if (x >= 0.0f)
             return x;
-        return -1.0f * x;
+        return -x;
     }
 
     constexpr bool nearly_equal(f32 x, f32 y, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)

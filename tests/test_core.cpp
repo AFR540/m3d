@@ -10,4 +10,10 @@ TEST_CASE("Conversiones de tipos", "[core]")
     REQUIRE(m3d::nearly_equal(m3d::degrees(m3d::kPi), 180.0f, epsilon));
     REQUIRE(m3d::nearly_equal(m3d::radians(2.0f * 180.0f), m3d::kTwoPi, epsilon));
     REQUIRE(m3d::nearly_equal(m3d::degrees(m3d::kTwoPi), 360.0f, epsilon));
+
+    REQUIRE(m3d::absolute(2.0f) == 2.0f);
+    REQUIRE(m3d::absolute(0.0f) == 0.0f);
+    REQUIRE(m3d::absolute(-0.0f) == 0.0f);
+    REQUIRE(m3d::absolute(-0.0f) == -0.0f);
+    REQUIRE(m3d::absolute(-2.0f) == 2.0f);
 }
