@@ -20,6 +20,17 @@ namespace m3d
         return -x;
     }
 
+    constexpr f32 power(f32 x, int exp)
+    {
+        f32 count{1.0f};
+        for (int i = 0; i < exp; i++)
+        {
+            count = count * x;
+        }
+
+        return count;
+    }
+
     constexpr bool nearly_equal(f32 x, f32 y, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         f32 diff = m3d::absolute(x - y);

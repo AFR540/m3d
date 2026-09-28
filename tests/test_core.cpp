@@ -16,4 +16,11 @@ TEST_CASE("Conversiones de tipos", "[core]")
     REQUIRE(m3d::absolute(-0.0f) == 0.0f);
     REQUIRE(m3d::absolute(-0.0f) == -0.0f);
     REQUIRE(m3d::absolute(-2.0f) == 2.0f);
+
+    REQUIRE(m3d::nearly_equal(m3d::power(2.0f, 2), 4.0f));
+    REQUIRE(m3d::nearly_equal(m3d::power(2.0f, 3), 8.0f));
+    REQUIRE(m3d::nearly_equal(m3d::power(2.0f, 4), 16.0f));
+    REQUIRE(m3d::nearly_equal(m3d::power(2.0f, 0), 1.0f));
+    REQUIRE(m3d::nearly_equal(m3d::power(10.0f, 2), 100.0f));
+    REQUIRE(m3d::nearly_equal(m3d::power(5.0f, 3), 125.0f));
 }
