@@ -10,3 +10,14 @@ Para configurar el repo una vez clonado, desde la carpeta raíz del proyecto:
 
 1- cmake -S . -B build
 2- cmake --build build --config Release
+
+## Convenciones
+
+### `normalize` y el vector nulo
+
+`normalize(v)` tiene como precondición que `v` no sea (casi) nulo: `length_squared(v)` debe ser mayor o igual que `1e-5`, es decir, la longitud de `v` debe ser de al menos unos `0.0032`. Se comprueba con `nearly_equal(length_squared(v), 0.0f)` usando su tolerancia absoluta de `1e-12`.
+
+- En Debug, si no se cumple, salta un `assert` y el programa se detiene.
+- En Release (`NDEBUG`) no se comprueba nada: el resultado es NaN o un valor sin sentido, y el NaN se propaga a todo lo que lo use.
+
+Quien llama es responsable de comprobar la longitud antes de normalizar un vector que pueda ser nulo. Se eligió así para no pagar una comprobación en cada llamada en Release y no depender de excepciones.

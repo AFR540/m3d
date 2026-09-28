@@ -47,16 +47,16 @@ TEST_CASE("Longitud y longitud al cuadrado", "[vec3]")
     m3d::Vec3 v = {1.0f, 2.0f, 0.0f};
     m3d::Vec3 v2 = {2.0f, -1.0f, 0.0f};
 
-    REQUIRE(m3d::nearly_equal(m3d::lenght_squared(v), m3d::dot(v, v)));
-    REQUIRE(m3d::nearly_equal(m3d::lenght_squared(v2), m3d::dot(v2, v2)));
+    REQUIRE(m3d::nearly_equal(m3d::length_squared(v), m3d::dot(v, v)));
+    REQUIRE(m3d::nearly_equal(m3d::length_squared(v2), m3d::dot(v2, v2)));
 
-    REQUIRE(m3d::nearly_equal(m3d::lenght(v), std::sqrt(5.0f)));
-    REQUIRE(m3d::nearly_equal(m3d::lenght(v2), std::sqrt(5.0f)));
+    REQUIRE(m3d::nearly_equal(m3d::length(v), std::sqrt(5.0f)));
+    REQUIRE(m3d::nearly_equal(m3d::length(v2), std::sqrt(5.0f)));
 }
 
 TEST_CASE("normalize gives unit length", "[vec3]")
 {
-    REQUIRE(m3d::nearly_equal(m3d::lenght(m3d::normalize(m3d::Vec3{3.0f, 4.0f, 0.0f})), 1.0f));
+    REQUIRE(m3d::nearly_equal(m3d::length(m3d::normalize(m3d::Vec3{3.0f, 4.0f, 0.0f})), 1.0f));
 
     REQUIRE(m3d::nearly_equal(m3d::normalize(m3d::Vec3{0.0f, 3.0f, 0.0f}), m3d::Vec3{0.0f, 1.0f, 0.0f}));
     REQUIRE(m3d::nearly_equal(m3d::normalize(m3d::Vec3{3.0f, 4.0f, 0.0f}), m3d::Vec3{0.6f, 0.8f, 0.0f}));
