@@ -1,6 +1,7 @@
 #pragma once
 #include "core.hpp"
 #include <cassert>
+#include <cmath>
 
 namespace m3d
 {
@@ -90,5 +91,34 @@ namespace m3d
         return nearly_equal(a.x, b.x, epsilon, abs_eps) &&
                nearly_equal(a.y, b.y, epsilon, abs_eps) &&
                nearly_equal(a.z, b.z, epsilon, abs_eps);
+    }
+
+    f32 dot(const Vec3 &v1, const Vec3 &v2)
+    {
+        return v1.x * v2.x + v1.y * v2.y + v1.z * v2.z;
+    }
+
+    f32 lenght_squared(const Vec3 &v)
+    {
+        return power(v.x, 2) + power(v.y, 2) + power(v.z, 2);
+    }
+
+    f32 lenght(const Vec3 &v)
+    {
+        return std::sqrt(lenght_squared(v));
+    }
+
+    Vec3 normalize(const Vec3 &v)
+    {
+        assert(nearly_equal(lenght_squared(v), 0.0f) == false);
+        return Vec3{v.x / lenght(v), v.y / lenght(v), v.z / lenght(v)};
+    }
+
+    Vec3 cross(const Vec3 &v1, const Vec3 &v2)
+    {
+        return {
+            v1.y * v2.z - v1.z * v2.y,
+            v1.z * v2.x - v1.x * v2.z,
+            v1.x * v2.y - v1.y * v2.x};
     }
 }
