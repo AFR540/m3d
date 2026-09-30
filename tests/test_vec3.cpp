@@ -87,3 +87,25 @@ TEST_CASE("Producto vectorial perpendicular a ambos", "[vec3]")
     REQUIRE(m3d::nearly_equal(m3d::dot(c, a), 0.0f));
     REQUIRE(m3d::nearly_equal(m3d::dot(c, b), 0.0f));
 }
+
+TEST_CASE("reflect off a plane", "[vec3]")
+{
+    m3d::Vec3 r = m3d::reflect({1.0f, -1.0f, 0.0f}, {0.0f, 1.0f, 0.0f});
+    REQUIRE(m3d::nearly_equal(r.y, 1.0f));
+
+    r = m3d::reflect({1.0f, -1.0f, 0.0f}, m3d::normalize({1.0f, 2.0f, 0.0f}));
+    REQUIRE(m3d::nearly_equal(r, {7.0f / 5.0f, -1.0f / 5.0f, 0.0f}));
+}
+
+TEST_CASE("distance between points", "[vec3]")
+{
+    m3d::Vec3 a = {1.0f, 2.0f, 0.0f};
+    m3d::Vec3 b = {-3.0f, 2.0f, 0.0f};
+    REQUIRE(m3d::nearly_equal(m3d::distance(a, b), 4.0f));
+    REQUIRE(m3d::nearly_equal(m3d::distance(a, b), m3d::distance(b, a)));
+
+    a = {1.0f, 2.0f, 3.0f};
+    b = {4.0f, 6.0f, 3.0f};
+    REQUIRE(m3d::nearly_equal(m3d::distance(a, b), 5.0f));
+    REQUIRE(m3d::nearly_equal(m3d::distance(a, b), m3d::distance(b, a)));
+}

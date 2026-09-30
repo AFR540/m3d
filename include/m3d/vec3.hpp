@@ -124,4 +124,18 @@ namespace m3d
             v1.z * v2.x - v1.x * v2.z,
             v1.x * v2.y - v1.y * v2.x};
     }
+
+    constexpr Vec3 reflect(const Vec3 &v, const Vec3 &n)
+    {
+        assert(nearly_equal(length_squared(n), 1.0f));
+        f32 d = dot(n, v);
+        Vec3 normal = {2 * n.x * d, 2 * n.y * d, 2 * n.z * d};
+        return {v.x - normal.x, v.y - normal.y, v.z - normal.z};
+    }
+
+    inline f32 distance(const Vec3 &a, const Vec3 &b)
+    {
+        Vec3 ab = {b.x - a.x, b.y - a.y, b.z - a.z};
+        return length(ab);
+    }
 }
