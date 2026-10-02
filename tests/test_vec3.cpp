@@ -109,3 +109,47 @@ TEST_CASE("distance between points", "[vec3]")
     REQUIRE(m3d::nearly_equal(m3d::distance(a, b), 5.0f));
     REQUIRE(m3d::nearly_equal(m3d::distance(a, b), m3d::distance(b, a)));
 }
+
+TEST_CASE("Operadores libres", "[vec3]")
+{
+    m3d::Vec3 v = {1.0f, 2.0f, 3.0f};
+    m3d::Vec3 v2 = {4.0f, 5.0f, 6.0f};
+    m3d::Vec3 aux = v + v2;
+    REQUIRE(m3d::nearly_equal({5.0f, 7.0f, 9.0f}, aux));
+    REQUIRE(m3d::nearly_equal(v2 + v, v + v2));
+
+    aux = v - v2;
+    REQUIRE(m3d::nearly_equal({-3.0f, -3.0f, -3.0f}, aux));
+    REQUIRE(m3d::nearly_equal(v2 - v, (v - v2)) == false);
+
+    m3d::Vec3 aux_neg = -aux;
+    REQUIRE(m3d::nearly_equal(aux_neg, v2 - v));
+
+    aux = v * 2.0f;
+    REQUIRE(m3d::nearly_equal({2.0f, 4.0f, 6.0f}, aux));
+    REQUIRE(m3d::nearly_equal(v2 * 2.0f, 2.0f * v2));
+
+    aux = v / 2.0f;
+    REQUIRE(m3d::nearly_equal({0.5f, 1.0f, 1.5f}, aux));
+}
+
+TEST_CASE("Operadores evaluables en compilacion", "[vec3]")
+{
+    constexpr m3d::Vec3 a{1.0f, 2.0f, 3.0f};
+    constexpr m3d::Vec3 b{4.0f, 5.0f, 6.0f};
+
+    STATIC_REQUIRE(a + b == m3d::Vec3{5.0f, 7.0f, 9.0f});
+    STATIC_REQUIRE(2.0f * a == m3d::Vec3{2.0f, 4.0f, 6.0f});
+}
+
+TEST_CASE("min and max functions", "[vec3]")
+{
+    m3d::Vec3 a = {1.0f, 4.0f, 3.0f};
+    m3d::Vec3 b = {2.0f, 2.0f, 5.0f};
+
+    m3d::Vec3 minVec = m3d::min(a, b);
+    REQUIRE(m3d::nearly_equal(minVec, m3d::Vec3{1.0f, 2.0f, 3.0f}));
+
+    m3d::Vec3 maxVec = m3d::max(a, b);
+    REQUIRE(m3d::nearly_equal(maxVec, m3d::Vec3{2.0f, 4.0f, 5.0f}));
+}

@@ -2,6 +2,7 @@
 #include "core.hpp"
 #include <cassert>
 #include <cmath>
+#include <algorithm>
 
 namespace m3d
 {
@@ -46,7 +47,7 @@ namespace m3d
             }
         }
 
-        Vec3 &operator+=(const Vec3 &other)
+        constexpr Vec3 &operator+=(const Vec3 &other)
         {
             x += other.x;
             y += other.y;
@@ -54,7 +55,7 @@ namespace m3d
             return *this;
         }
 
-        Vec3 &operator-=(const Vec3 &other)
+        constexpr Vec3 &operator-=(const Vec3 &other)
         {
             x -= other.x;
             y -= other.y;
@@ -62,7 +63,7 @@ namespace m3d
             return *this;
         }
 
-        Vec3 &operator*=(f32 scalar)
+        constexpr Vec3 &operator*=(f32 scalar)
         {
             x *= scalar;
             y *= scalar;
@@ -70,7 +71,7 @@ namespace m3d
             return *this;
         }
 
-        Vec3 &operator/=(f32 scalar)
+        constexpr Vec3 &operator/=(f32 scalar)
         {
             assert(scalar != 0.0f); // Prevent division by zero
             // Dividing by a scalar is equivalent to multiplying by its reciprocal
@@ -85,6 +86,46 @@ namespace m3d
 
         bool operator==(const Vec3 &other) const = default;
     };
+
+    constexpr Vec3 operator+(Vec3 a, const Vec3 &b)
+    {
+        return a += b;
+    }
+
+    constexpr Vec3 operator-(Vec3 a, const Vec3 &b)
+    {
+        return a -= b;
+    }
+
+    constexpr Vec3 operator-(Vec3 a)
+    {
+        return a *= -1.0f;
+    }
+
+    constexpr Vec3 operator*(Vec3 a, const f32 &b)
+    {
+        return a *= b;
+    }
+
+    constexpr Vec3 operator*(const f32 &b, Vec3 a)
+    {
+        return a *= b;
+    }
+
+    constexpr Vec3 operator/(Vec3 a, const f32 &b)
+    {
+        return a /= b;
+    }
+
+    constexpr Vec3 min(const Vec3 &a, const Vec3 &b)
+    {
+        return {std::min(a.x, b.x), std::min(a.y, b.y), std::min(a.z, b.z)};
+    }
+
+    constexpr Vec3 max(const Vec3 &a, const Vec3 &b)
+    {
+        return {std::max(a.x, b.x), std::max(a.y, b.y), std::max(a.z, b.z)};
+    }
 
     constexpr bool nearly_equal(const Vec3 &a, const Vec3 &b, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
