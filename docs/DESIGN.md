@@ -1,0 +1,38 @@
+# Decisiones de diseño
+
+## Familia de vectores: `Vec2`, `Vec3` y `Vec4` como tipos independientes
+
+### Decisión
+
+`Vec2`, `Vec3` y `Vec4` son tres `struct` independientes, cada uno en su cabecera, con componentes `float` con nombre (`x`, `y`, `z`, `w`). No hay plantilla ni por tipo escalar ni por dimensión. Se acepta repetir código a cambio de tipos simples y separados.
+
+### Alternativas descartadas
+
+**Plantilla por dimensión (`Vec<N, T>`).** Permite escribir una sola vez las operaciones componente a componente (`+=`, `dot`, `min`...) como un bucle. A cambio:
+
+- Un `T data[N]` genérico no tiene miembros `x`, `y`, `z`. Para conservarlos hay que especializar la plantilla para cada `N`, con lo que se vuelve a escribir un tipo por dimensión, o usar una unión anónima de array y struct, que lleva a comportamiento indefinido al leer el miembro inactivo y depende de una extensión del compilador (el struct anónimo) que `-Wpedantic` señala.
+- El código compartido por las tres dimensiones hace que un cambio pensado para una pueda romper las otras.
+- Si la plantilla queda como agregado, `Vec3{2.0f}` pasa a significar `{2, 0, 0}` en lugar de un broadcast, sin error de compilación.
+
+**Plantilla por tipo escalar (`Vec3T<T>` con alias `Vec3f`/`Vec3d`).** Es la opción que recomienda el plan del proyecto. Se descarta porque hoy no hay necesidad de vectores en doble precisión y porque tiene costes concretos sobre la API actual:
+
+- La deducción de argumentos de plantilla no funciona con listas entre llaves: `reflect({1, -1, 0}, {0, 1, 0})` y `normalize({1, 2, 0})` dejan de compilar.
+- La deducción no hace conversiones: `v * 2` con un `int` deja de compilar por conflicto entre `float` e `int`.
+- `core.hpp` está escrito en `f32`. Un `Vec3d` llamaría a `power` o `nearly_equal` convirtiendo `double` a `float` sin aviso (`-Wall -Wextra` no incluye `-Wconversion`), así que tendría precisión de `float`. Habría que convertir también `core.hpp` en plantillas.
+- Los miembros de una plantilla solo se compilan al usarse, así que un error en una función que ningún test llama pasa desapercibido.
+
+Las dos primeras se pueden evitar definiendo los operadores como funciones `friend` dentro de la clase, pero añade un patrón más sin que haya una necesidad que lo justifique.
+
+### Consecuencias
+
+- **Separación.** Modificar un tipo no afecta a los otros dos. Cada cabecera se lee sin conocer las demás.
+- **Duplicación.** Las mismas operaciones aparecen tres veces. Un error corregido en un tipo puede quedar sin corregir en los otros. Para compensarlo, cada tipo tiene su propia batería de tests con los mismos casos que `Vec3`, adaptados a su dimensión, en lugar de confiar en que "es igual que `Vec3`".
+- **`cross` solo existe en `Vec3`.** No hace falta ninguna restricción: la función simplemente no está declarada para `Vec2` ni `Vec4`, y llamarla con ellos es un error de compilación. El producto vectorial no está definido en general en 4 dimensiones, y GLM tampoco lo ofrece para `vec4`.
+- **`perp_dot` en `Vec2`.** El equivalente 2D, `a.x * b.y - a.y * b.x`, devuelve un escalar y no un vector: es la componente `z` del producto vectorial de los dos vectores puestos en el plano `z = 0`. Su valor absoluto es el área del paralelogramo que forman, y el signo indica si `b` queda a la izquierda de `a` (positivo, giro antihorario) o a la derecha (negativo). Lleva nombre propio en lugar de ser una sobrecarga de `cross` porque devuelve otro tipo de resultado, y no debe confundirse con el `cross` de `Vec3`.
+- **Llamadas con llaves.** Como las funciones libres son sobrecargas normales y no plantillas, `reflect({1, -1, 0}, {0, 1, 0})` sigue funcionando: el número de elementos decide qué tipo encaja.
+- **Enlazado.** Las funciones definidas en las cabeceras son `constexpr` (que implica `inline`), miembros definidos dentro del `struct` (implícitamente `inline`) o llevan `inline` explícito, como `length`, `normalize` y `distance`. Sin eso, incluir la cabecera desde más de una unidad de traducción daría definición múltiple al enlazar.
+
+### Cuándo revisar esta decisión
+
+- Cuando haga falta doble precisión (física, coordenadas de mundo grandes). La vía sería la plantilla por tipo escalar.
+- Si la duplicación empieza a producir errores reales: correcciones aplicadas a un tipo y olvidadas en otro.
