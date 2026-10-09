@@ -174,7 +174,7 @@ namespace m3d
         assert(nearly_equal(length_squared(n), 1.0f));
         f32 d = dot(n, v);
         Vec4 normal = {2 * n.x * d, 2 * n.y * d, 2 * n.z * d, 2 * n.w * d};
-        return {v.x - normal.x, v.y - normal.y, v.z - normal.z, v.z - normal.w};
+        return {v.x - normal.x, v.y - normal.y, v.z - normal.z, v.w - normal.w};
     }
 
     inline f32 distance(const Vec4 &a, const Vec4 &b)
