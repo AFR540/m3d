@@ -11,6 +11,10 @@ Para configurar el repo una vez clonado, desde la carpeta raíz del proyecto:
 1- cmake -S . -B build
 2- cmake --build build --config Release
 
+## Diseño
+
+Las decisiones de diseño de la biblioteca, como por qué `Vec2`, `Vec3` y `Vec4` son tipos independientes y no una plantilla, están en [docs/DESIGN.md](docs/DESIGN.md).
+
 ## Convenciones
 
 ### `normalize` y el vector nulo
