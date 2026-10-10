@@ -14,3 +14,4 @@ if(M3D_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
+add_subdirectory(bench)

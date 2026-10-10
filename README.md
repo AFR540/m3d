@@ -15,6 +15,42 @@ Para configurar el repo una vez clonado, desde la carpeta raíz del proyecto:
 
 Las decisiones de diseño de la biblioteca, como por qué `Vec2`, `Vec3` y `Vec4` son tipos independientes y no una plantilla, están en [docs/DESIGN.md](docs/DESIGN.md).
 
+## Benchmark: `length` frente a `length_squared`
+
+[bench/bench_vec.cpp](bench/bench_vec.cpp) mide cuánto cuesta la raíz cuadrada de `length` respecto a `length_squared` sobre un millón de `Vec3` aleatorios. El target `bench_vec` no se construye por defecto (`EXCLUDE_FROM_ALL`), así que no entra en la CI. Para ejecutarlo hace falta un build de Release aparte:
+
+```
+cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DM3D_BUILD_TESTS=OFF
+cmake --build build-release --target bench_vec
+./build-release/bench/bench_vec
+```
+
+Medir sin optimizar no tiene sentido: con `CMAKE_BUILD_TYPE` vacío no se aplica ninguna optimización y se mide sobre todo el coste de las llamadas, no el de la raíz.
+
+**Método.** Los vectores se generan con `std::mt19937` y semilla fija, fuera de la zona cronometrada. Cada función escribe sus resultados en un vector propio, y al final se imprime la suma de los dos: así el resultado es observable y el compilador no puede eliminar los bucles. Cada medición se repite 10 veces y se toma el mínimo.
+
+**Condiciones.** Intel Core i7-1065G7, Windows 11, GCC 16.2 (MSYS2 UCRT64), Release (`-O3 -DNDEBUG`), N = 1 000 000.
+
+**Resultados.** Mínimo de cada ejecución, en cinco ejecuciones del programa:
+
+| Ejecución | `length` | `length_squared` |
+|---|---|---|
+| 1 | 0,92 ms | 1,17 ms |
+| 2 | 0,97 ms | 1,29 ms |
+| 3 | 1,90 ms | 1,29 ms |
+| 4 | 1,11 ms | 0,99 ms |
+| 5 | 0,90 ms | 1,21 ms |
+
+No hay diferencia medible: unas veces gana una función y otras la otra, y la variación entre ejecuciones es mayor que la diferencia entre ellas. La predicción previa era que `length` sería 4 o 5 veces más lenta.
+
+**Interpretación.**
+
+- **Manda la memoria.** Cada pasada lee 12 MB de vectores y escribe 4 MB de resultados, unos 13 GB/s a ~1,2 ms por pasada, del orden del ancho de banda de la RAM de un portátil. La CPU pasa la mayor parte del tiempo esperando datos, y la raíz queda oculta en esa espera.
+- **La raíz se vectoriza.** GCC traduce el bucle a `sqrtps`, que calcula cuatro raíces en una instrucción. Una raíz aislada tarda bastante más que una multiplicación, pero en un bucle largo lo que cuenta es cuántas se terminan por ciclo.
+- **Con datos en caché la diferencia aparece, pero es pequeña.** Con N = 8000 (96 KB, cabe en la caché) y 2000 repeticiones, `length` sale entre 1,1 y 1,5 veces más lenta que `length_squared`.
+
+`length_squared` sigue siendo la opción correcta para comparar distancias (`length_squared(a - b) < r * r`): da el mismo resultado y nunca es más lenta. Pero, al recorrer muchos datos en una CPU moderna, la ganancia es pequeña.
+
 ## Convenciones
 
 ### `normalize` y el vector nulo
