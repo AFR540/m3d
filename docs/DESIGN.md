@@ -36,3 +36,35 @@ Las dos primeras se pueden evitar definiendo los operadores como funciones `frie
 
 - Cuando haga falta doble precisión (física, coordenadas de mundo grandes). La vía sería la plantilla por tipo escalar.
 - Si la duplicación empieza a producir errores reales: correcciones aplicadas a un tipo y olvidadas en otro.
+
+## Semántica de `w` en `Vec4`
+
+### Decisión
+
+`Vec4` es matemática genérica de cuatro componentes: el tipo no sabe si representa un punto o una dirección, y ninguna operación lo comprueba. La convención, la misma que OpenGL, GLSL y GLM, es la de coordenadas homogéneas:
+
+- **`w = 1`: punto.** Una posición en el espacio, `Vec4{p, 1.0f}`.
+- **`w = 0`: dirección.** Un desplazamiento, una normal o una velocidad, `Vec4{d, 0.0f}`.
+
+El constructor `Vec4(const Vec3&, f32 w)` existe para que esa elección quede escrita en cada llamada.
+
+### Por qué importa
+
+Una matriz 4×4 de transformación afín guarda la traslación en su cuarta columna, y al multiplicar `M * v` esa columna se multiplica por `v.w`. Con `w = 1` el punto se traslada; con `w = 0` la traslación se anula y la dirección solo se rota y escala. Es lo que se espera: mover un objeto cambia dónde están sus vértices, pero no hacia dónde apuntan sus normales.
+
+La aritmética de `w` es coherente con esa lectura:
+
+| Operación | `w` resultante | Significado |
+|---|---|---|
+| punto − punto | 1 − 1 = 0 | dirección de uno a otro |
+| punto + dirección | 1 + 0 = 1 | punto desplazado |
+| dirección ± dirección | 0 | dirección |
+| punto + punto | 2 | sin sentido geométrico |
+
+Sumar dos puntos solo tiene sentido como combinación afín, con pesos que sumen 1, como en un punto medio `0.5f * a + 0.5f * b`.
+
+### Consecuencias
+
+- **Las funciones de `Vec4` usan las cuatro componentes.** `dot`, `length`, `normalize`, `distance` y `reflect` incluyen `w`. Con direcciones (`w = 0`) el resultado coincide con el de `Vec3`; con puntos (`w = 1`) no: `length(Vec4{3, 4, 0, 1})` da `sqrt(26)`, no 5. Para geometría en 3D se trabaja con `Vec3` y se pasa a `Vec4` solo para multiplicar por una matriz.
+- **Sin comprobaciones.** No hay `assert` sobre `w` ni tipos separados `Point` y `Direction`. Es la elección de GLM; distinguirlos en el sistema de tipos queda fuera del alcance de la biblioteca.
+- **`w` distinta de 0 y 1.** Aparece tras una proyección en perspectiva. Para volver a un punto 3D se divide `x`, `y` y `z` entre `w` (división de perspectiva), lo que se tratará con `perspective` en la Fase 2.
