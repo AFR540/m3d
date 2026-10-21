@@ -68,3 +68,23 @@ Sumar dos puntos solo tiene sentido como combinación afín, con pesos que sumen
 - **Las funciones de `Vec4` usan las cuatro componentes.** `dot`, `length`, `normalize`, `distance` y `reflect` incluyen `w`. Con direcciones (`w = 0`) el resultado coincide con el de `Vec3`; con puntos (`w = 1`) no: `length(Vec4{3, 4, 0, 1})` da `sqrt(26)`, no 5. Para geometría en 3D se trabaja con `Vec3` y se pasa a `Vec4` solo para multiplicar por una matriz.
 - **Sin comprobaciones.** No hay `assert` sobre `w` ni tipos separados `Point` y `Direction`. Es la elección de GLM; distinguirlos en el sistema de tipos queda fuera del alcance de la biblioteca.
 - **`w` distinta de 0 y 1.** Aparece tras una proyección en perspectiva. Para volver a un punto 3D se divide `x`, `y` y `z` entre `w` (división de perspectiva), lo que se tratará con `perspective` en la Fase 2.
+
+## Constructor por defecto de `Mat4`
+
+### Decisión
+
+`Mat4` construida por defecto es la **matriz identidad**: `Mat4 m;` y `Mat4{}` dan lo mismo que `identity()`.
+
+### Por qué
+
+Cada tipo arranca en el elemento neutro de su operación principal. Para los vectores la operación principal es la suma, y su neutro es el vector cero, que es lo que dan `Vec2`, `Vec3` y `Vec4` por defecto. Para las matrices de transformación la operación principal es componer, es decir, multiplicar, y su neutro es la identidad: una matriz recién creada no transforma nada, y `M * Mat4{}` deja `M` intacta.
+
+La alternativa, la matriz cero, casi nunca es útil como punto de partida: multiplicar por ella colapsa cualquier punto en el origen, y es un fallo silencioso fácil de introducir al olvidar asignar la matriz.
+
+Se descarta también dejarla sin inicializar, por coherencia con los vectores, que ya inicializan sus componentes, y porque sería un riesgo sin una ganancia de rendimiento medible en esta biblioteca.
+
+### Consecuencias
+
+- **No es la misma regla que en los vectores.** `Vec4{}` es cero y `Mat4{}` es la identidad. La regla común es la del elemento neutro, no la de inicializar a cero.
+- **La matriz cero hay que construirla de forma explícita**, a partir de cuatro columnas nulas.
+- **Diferencia con GLM.** GLM inicializaba sus matrices a la identidad hasta la versión 0.9.8; desde la 0.9.9 las deja sin inicializar, salvo que se defina `GLM_FORCE_CTOR_INIT`. Hay que tenerlo en cuenta al portar código entre `m3d` y GLM, o al contrastarlas en los tests.
