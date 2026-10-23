@@ -54,4 +54,25 @@ TEST_CASE("Propiedades matriz", "[mat4]")
     REQUIRE_FALSE(nearly_equal(A * B, B * A));
 
     REQUIRE(nearly_equal(C, C * m3d::identity()));
+    REQUIRE(m3d::identity() * C == C);
+}
+
+TEST_CASE("Transformaciones matriz", "[mat4]")
+{
+    constexpr m3d::Vec3 t_factor{1, 2, 3};
+
+    REQUIRE(translate(t_factor) * m3d::Vec4{0, 0, 0, 1} == m3d::Vec4{1, 2, 3, 1});
+    REQUIRE(translate(t_factor) * m3d::Vec4{1, 0, 0, 0} == m3d::Vec4{1, 0, 0, 0});
+    REQUIRE(translate(t_factor).cols[3] == m3d::Vec4{1, 2, 3, 1});
+
+    constexpr m3d::Vec3 s_factor{2, 3, 4};
+
+    REQUIRE(scale(s_factor) * m3d::Vec4{1, 1, 1, 1} == m3d::Vec4{2, 3, 4, 1});
+    REQUIRE(scale(s_factor) * m3d::Vec4{1, 1, 1, 0} == m3d::Vec4{2, 3, 4, 0});
+    REQUIRE(scale(m3d::Vec3{1, 1, 1}) == m3d::identity());
+
+    REQUIRE(translate(t_factor) * scale(m3d::Vec3{2, 2, 2}) * m3d::Vec4{1, 0, 0, 1} == m3d::Vec4{3, 2, 3, 1});
+    REQUIRE(scale(m3d::Vec3{2, 2, 2}) * translate(t_factor) * m3d::Vec4{1, 0, 0, 1} == m3d::Vec4{4, 4, 6, 1});
+    REQUIRE_FALSE(translate(t_factor) * scale(s_factor) == scale(s_factor) * translate(t_factor));
+    REQUIRE(translate(m3d::Vec3{1, 2, 3}) * translate(m3d::Vec3{4, 5, 6}) == translate(m3d::Vec3{5, 7, 9}));
 }

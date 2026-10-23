@@ -29,6 +29,16 @@ namespace m3d
         return {{m1 * m2.cols[0]}, {m1 * m2.cols[1]}, {m1 * m2.cols[2]}, {m1 * m2.cols[3]}};
     }
 
+    constexpr Mat4 translate(const Vec3 &t)
+    {
+        return {{1, 0, 0, 0}, {0, 1, 0, 0}, {0, 0, 1, 0}, {t, 1}};
+    }
+
+    constexpr Mat4 scale(const Vec3 &s)
+    {
+        return {{s.x, 0, 0, 0}, {0, s.y, 0, 0}, {0, 0, s.z, 0}, {0, 0, 0, 1}};
+    }
+
     constexpr bool nearly_equal(const Mat4 &m1, const Mat4 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         return nearly_equal(m1.cols[0], m2.cols[0], epsilon, abs_eps) &&
