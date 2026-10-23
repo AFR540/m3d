@@ -53,6 +53,5 @@ TEST_CASE("Propiedades matriz", "[mat4]")
     REQUIRE(nearly_equal((A * B) * v, A * (B * v)));
     REQUIRE_FALSE(nearly_equal(A * B, B * A));
 
-    m3d::Mat4 identity{};
-    REQUIRE(nearly_equal(identity, m3d::identity()));
+    REQUIRE(nearly_equal(C, C * m3d::identity()));
 }
