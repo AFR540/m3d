@@ -1,7 +1,7 @@
 #include <catch2/catch_test_macros.hpp>
 #include <m3d/mat4.hpp>
 
-TEST_CASE("Construccion matriz", "[mat4]")
+TEST_CASE("Mat4: Construccion matriz", "[mat4]")
 {
     m3d::Mat4 m = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
     REQUIRE(m.cols[0][0] == 1);
@@ -29,7 +29,7 @@ TEST_CASE("Construccion matriz", "[mat4]")
     REQUIRE(m3d::Mat4{} == m3d::identity());
 }
 
-TEST_CASE("Operaciones matriz", "[mat4]")
+TEST_CASE("Mat4: Operaciones matriz", "[mat4]")
 {
     m3d::Mat4 m = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
     m3d::Vec4 v = {1, 2, -1, 3};
@@ -42,7 +42,7 @@ TEST_CASE("Operaciones matriz", "[mat4]")
     REQUIRE(m3d::nearly_equal(m * m2, rm));
 }
 
-TEST_CASE("Propiedades matriz", "[mat4]")
+TEST_CASE("Mat4: Propiedades matriz", "[mat4]")
 {
     m3d::Mat4 A = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
     m3d::Mat4 B = {{2, 1, 0, 4}, {0, -1, 2, 0}, {1, 0, 1, -2}, {0, 3, 1, 1}};
@@ -57,7 +57,7 @@ TEST_CASE("Propiedades matriz", "[mat4]")
     REQUIRE(m3d::identity() * C == C);
 }
 
-TEST_CASE("Transformaciones matriz", "[mat4]")
+TEST_CASE("Mat4: Transformaciones matriz", "[mat4]")
 {
     constexpr m3d::Vec3 t_factor{1, 2, 3};
 
@@ -75,9 +75,10 @@ TEST_CASE("Transformaciones matriz", "[mat4]")
     REQUIRE(scale(m3d::Vec3{2, 2, 2}) * translate(t_factor) * m3d::Vec4{1, 0, 0, 1} == m3d::Vec4{4, 4, 6, 1});
     REQUIRE_FALSE(translate(t_factor) * scale(s_factor) == scale(s_factor) * translate(t_factor));
     REQUIRE(translate(m3d::Vec3{1, 2, 3}) * translate(m3d::Vec3{4, 5, 6}) == translate(m3d::Vec3{5, 7, 9}));
+    REQUIRE(translate(m3d::Vec3{0, 0, 0}) == m3d::identity());
 }
 
-TEST_CASE("Rotaciones matriz", "[mat4]")
+TEST_CASE("Mat4: Rotaciones matriz", "[mat4]")
 {
     constexpr m3d::Vec4 p{1, 2, 3, 1};
 
