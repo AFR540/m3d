@@ -76,3 +76,16 @@ TEST_CASE("Transformaciones matriz", "[mat4]")
     REQUIRE_FALSE(translate(t_factor) * scale(s_factor) == scale(s_factor) * translate(t_factor));
     REQUIRE(translate(m3d::Vec3{1, 2, 3}) * translate(m3d::Vec3{4, 5, 6}) == translate(m3d::Vec3{5, 7, 9}));
 }
+
+TEST_CASE("Rotaciones matriz", "[mat4]")
+{
+    constexpr m3d::Vec4 p{1, 2, 3, 1};
+
+    REQUIRE(nearly_equal(m3d::rotate_x(m3d::radians(90.0f)) * p, m3d::Vec4{1.0f, -3.0f, 2.0f, 1.0f}));
+    REQUIRE(nearly_equal(m3d::rotate_y(m3d::radians(90.0f)) * p, m3d::Vec4{3.0f, 2.0f, -1.0f, 1.0f}));
+    REQUIRE(nearly_equal(m3d::rotate_z(m3d::radians(90.0f)) * p, m3d::Vec4{-2.0f, 1.0f, 3.0f, 1.0f}));
+
+    REQUIRE(nearly_equal(m3d::rotate_x(2.0f) * m3d::rotate_x(3.0f), m3d::rotate_x(2.0f + 3.0f)));
+    REQUIRE(nearly_equal(m3d::rotate_y(2.0f) * m3d::rotate_y(3.0f), m3d::rotate_y(2.0f + 3.0f)));
+    REQUIRE(nearly_equal(m3d::rotate_z(2.0f) * m3d::rotate_z(3.0f), m3d::rotate_z(2.0f + 3.0f)));
+}

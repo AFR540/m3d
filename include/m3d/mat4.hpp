@@ -1,6 +1,7 @@
 #pragma once
 #include "core.hpp"
 #include "vec4.hpp"
+#include <cmath>
 
 namespace m3d
 {
@@ -37,6 +38,30 @@ namespace m3d
     constexpr Mat4 scale(const Vec3 &s)
     {
         return {{s.x, 0, 0, 0}, {0, s.y, 0, 0}, {0, 0, s.z, 0}, {0, 0, 0, 1}};
+    }
+
+    inline Mat4 rotate_x(f32 rad)
+    {
+        return {{1, 0, 0, 0},
+                {0, std::cos(rad), std::sin(rad), 0},
+                {0, -std::sin(rad), std::cos(rad), 0},
+                {0, 0, 0, 1}};
+    }
+
+    inline Mat4 rotate_y(f32 rad)
+    {
+        return {{std::cos(rad), 0, -std::sin(rad), 0},
+                {0, 1, 0, 0},
+                {std::sin(rad), 0, std::cos(rad), 0},
+                {0, 0, 0, 1}};
+    }
+
+    inline Mat4 rotate_z(f32 rad)
+    {
+        return {{std::cos(rad), std::sin(rad), 0, 0},
+                {-std::sin(rad), std::cos(rad), 0, 0},
+                {0, 0, 1, 0},
+                {0, 0, 0, 1}};
     }
 
     constexpr bool nearly_equal(const Mat4 &m1, const Mat4 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
