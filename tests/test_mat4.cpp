@@ -101,3 +101,16 @@ TEST_CASE("Mat4: Determinante matriz", "[mat4]")
     REQUIRE(m3d::determinant(translate(m3d::Vec3{1, 2, 3})) == 1.0f);
     REQUIRE(m3d::nearly_equal(m3d::determinant(m3d::rotate_x(3.0f)), 1.0f));
 }
+
+TEST_CASE("Mat4: Traspuesta de una amtriz", "[mat4]")
+{
+    m3d::Mat4 A = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
+    m3d::Mat4 A_T = {{1, 2, 0, 3}, {0, 1, 4, -1}, {2, 0, 1, 1}, {-1, 3, 0, 2}};
+    m3d::Mat4 B = {{2, 1, 0, 4}, {0, -1, 2, 0}, {1, 0, 1, -2}, {0, 3, 1, 1}};
+
+    REQUIRE(transpose(A) == A_T);
+    REQUIRE(transpose(transpose(A)) == A);
+    REQUIRE(transpose(m3d::identity()) == m3d::identity());
+    REQUIRE(transpose(A * B) == transpose(B) * transpose(A));
+    REQUIRE(nearly_equal(m3d::rotate_x(1.5f) * transpose(m3d::rotate_x(1.5f)), m3d::identity()));
+}

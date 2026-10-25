@@ -73,6 +73,14 @@ namespace m3d
                m.cols[0].w * determinant(Mat3{remove_component(m.cols[1], 3), remove_component(m.cols[2], 3), remove_component(m.cols[3], 3)});
     }
 
+    constexpr Mat4 transpose(const Mat4 &m)
+    {
+        return {{m.cols[0].x, m.cols[1].x, m.cols[2].x, m.cols[3].x},
+                {m.cols[0].y, m.cols[1].y, m.cols[2].y, m.cols[3].y},
+                {m.cols[0].z, m.cols[1].z, m.cols[2].z, m.cols[3].z},
+                {m.cols[0].w, m.cols[1].w, m.cols[2].w, m.cols[3].w}};
+    }
+
     constexpr bool nearly_equal(const Mat4 &m1, const Mat4 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         return nearly_equal(m1.cols[0], m2.cols[0], epsilon, abs_eps) &&
