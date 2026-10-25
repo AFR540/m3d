@@ -90,3 +90,14 @@ TEST_CASE("Mat4: Rotaciones matriz", "[mat4]")
     REQUIRE(nearly_equal(m3d::rotate_y(2.0f) * m3d::rotate_y(3.0f), m3d::rotate_y(2.0f + 3.0f)));
     REQUIRE(nearly_equal(m3d::rotate_z(2.0f) * m3d::rotate_z(3.0f), m3d::rotate_z(2.0f + 3.0f)));
 }
+
+TEST_CASE("Mat4: Determinante matriz", "[mat4]")
+{
+    m3d::Mat4 A = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
+
+    REQUIRE(m3d::determinant(A) == -10.0f);
+    REQUIRE(m3d::determinant(m3d::identity()) == 1.0f);
+    REQUIRE(m3d::determinant(scale(m3d::Vec3{2, 3, 4})) == 24.0f);
+    REQUIRE(m3d::determinant(translate(m3d::Vec3{1, 2, 3})) == 1.0f);
+    REQUIRE(m3d::nearly_equal(m3d::determinant(m3d::rotate_x(3.0f)), 1.0f));
+}

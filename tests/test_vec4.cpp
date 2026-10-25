@@ -145,3 +145,13 @@ TEST_CASE("min and max functions", "[vec4]")
     REQUIRE(m3d::nearly_equal(m3d::min(a, b), m3d::Vec4{1.0f, 2.0f, 3.0f, 6.0f}));
     REQUIRE(m3d::nearly_equal(m3d::max(a, b), m3d::Vec4{2.0f, 4.0f, 5.0f, 8.0f}));
 }
+
+TEST_CASE("Quitar componente de vector", "[vec4]")
+{
+    m3d::Vec4 v = {1.0f, 4.0f, 3.0f, 8.0f};
+
+    REQUIRE(remove_component(v, 0) == m3d::Vec3{4.0f, 3.0f, 8.0f});
+    REQUIRE(remove_component(v, 1) == m3d::Vec3{1.0f, 3.0f, 8.0f});
+    REQUIRE(remove_component(v, 2) == m3d::Vec3{1.0f, 4.0f, 8.0f});
+    REQUIRE(remove_component(v, 3) == m3d::Vec3{1.0f, 4.0f, 3.0f});
+}

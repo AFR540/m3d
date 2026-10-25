@@ -182,4 +182,23 @@ namespace m3d
         Vec4 ab = {b.x - a.x, b.y - a.y, b.z - a.z, b.w - a.w};
         return length(ab);
     }
+
+    constexpr Vec3 remove_component(const Vec4 &v, const int i)
+    {
+        assert(i >= 0 && i < 4);
+        switch (i)
+        {
+        case 0:
+            return {v.y, v.z, v.w};
+        case 1:
+            return {v.x, v.z, v.w};
+        case 2:
+            return {v.x, v.y, v.w};
+        case 3:
+            return {v.x, v.y, v.z};
+        default:
+            assert(false);
+            return {v.y, v.z, v.w}; // This should never happen
+        }
+    }
 }

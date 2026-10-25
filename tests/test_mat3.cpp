@@ -56,3 +56,18 @@ TEST_CASE("Mat3: Propiedades matriz", "[mat3]")
     REQUIRE(nearly_equal(C, C * m3d::identity_3()));
     REQUIRE(m3d::identity_3() * C == C);
 }
+
+TEST_CASE("Mat3: Determinante", "[mat3]")
+{
+    m3d::Mat3 M = {{2, 1, 0}, {0, 3, 1}, {1, 2, 1}};
+
+    REQUIRE(m3d::determinant(M) == 3.0f);
+    REQUIRE(m3d::determinant(m3d::identity_3()) == 1.0f);
+    REQUIRE(m3d::determinant(m3d::Mat3{{1, 2, 3}, {1, 2, 3}, {4, 3, 8}}) == 0.0f);
+    REQUIRE(m3d::determinant(m3d::Mat3{{1, 0, 0}, {0, 2, 0}, {0, 0, 8}}) == 16.0f);
+
+    REQUIRE(m3d::determinant(m3d::Mat3{{1, 0, 3}, {4, 1, 0}, {-1, 1, 2}}) == 17.0f);
+    REQUIRE(m3d::determinant(m3d::Mat3{{2, 0, 3}, {0, 1, 0}, {3, 1, 2}}) == -5.0f);
+    REQUIRE(m3d::determinant(m3d::Mat3{{2, 1, 3}, {0, 4, 0}, {3, -1, 2}}) == -20.0f);
+    REQUIRE(m3d::determinant(m3d::Mat3{{2, 1, 0}, {0, 4, 1}, {3, -1, 1}}) == 13.0f);
+}

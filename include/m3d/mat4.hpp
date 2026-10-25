@@ -1,5 +1,6 @@
 #pragma once
 #include "core.hpp"
+#include "mat3.hpp"
 #include "vec4.hpp"
 #include <cmath>
 
@@ -62,6 +63,14 @@ namespace m3d
                 {-std::sin(rad), std::cos(rad), 0, 0},
                 {0, 0, 1, 0},
                 {0, 0, 0, 1}};
+    }
+
+    constexpr f32 determinant(const Mat4 &m)
+    {
+        return m.cols[0].x * determinant(Mat3{remove_component(m.cols[1], 0), remove_component(m.cols[2], 0), remove_component(m.cols[3], 0)}) -
+               m.cols[0].y * determinant(Mat3{remove_component(m.cols[1], 1), remove_component(m.cols[2], 1), remove_component(m.cols[3], 1)}) +
+               m.cols[0].z * determinant(Mat3{remove_component(m.cols[1], 2), remove_component(m.cols[2], 2), remove_component(m.cols[3], 2)}) -
+               m.cols[0].w * determinant(Mat3{remove_component(m.cols[1], 3), remove_component(m.cols[2], 3), remove_component(m.cols[3], 3)});
     }
 
     constexpr bool nearly_equal(const Mat4 &m1, const Mat4 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
