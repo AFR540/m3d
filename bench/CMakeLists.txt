@@ -3,3 +3,4 @@ add_executable(bench_vec
 
 target_link_libraries(bench_vec PRIVATE m3d)
 
+target_compile_options(bench_vec PRIVATE -Wall -Wextra -Wpedantic)

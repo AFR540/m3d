@@ -21,3 +21,5 @@ add_test(NAME test_vec3 COMMAND m3d_test "[vec3]")
 add_test(NAME test_vec4 COMMAND m3d_test "[vec4]")
 add_test(NAME test_mat3 COMMAND m3d_test "[mat3]")
 add_test(NAME test_mat4 COMMAND m3d_test "[mat4]")
+
+target_compile_options(m3d_test PRIVATE -Wall -Wextra -Wpedantic)
