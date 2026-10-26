@@ -1,6 +1,7 @@
 #pragma once
 #include "core.hpp"
 #include "vec3.hpp"
+#include <cassert>
 
 namespace m3d
 {
@@ -32,6 +33,24 @@ namespace m3d
     constexpr f32 determinant(const Mat3 &m)
     {
         return dot(m.cols[0], cross(m.cols[1], m.cols[2]));
+    }
+
+    constexpr Mat3 transpose(const Mat3 &m)
+    {
+        return {{m.cols[0].x, m.cols[1].x, m.cols[2].x},
+                {m.cols[0].y, m.cols[1].y, m.cols[2].y},
+                {m.cols[0].z, m.cols[1].z, m.cols[2].z}};
+    }
+
+    constexpr Mat3 inverse(const Mat3 &m)
+    {
+        const f32 det = determinant(m);
+        assert(!nearly_equal(det, 0.0f, 1e-5f, 1e-12f));
+        const f32 det_1 = 1.0f / det;
+
+        return transpose(Mat3{cross(m.cols[1], m.cols[2]) * det_1,
+                              cross(m.cols[2], m.cols[0]) * det_1,
+                              cross(m.cols[0], m.cols[1]) * det_1});
     }
 
     constexpr bool nearly_equal(const Mat3 &m1, const Mat3 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)

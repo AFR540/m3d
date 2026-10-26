@@ -71,3 +71,32 @@ TEST_CASE("Mat3: Determinante", "[mat3]")
     REQUIRE(m3d::determinant(m3d::Mat3{{2, 1, 3}, {0, 4, 0}, {3, -1, 2}}) == -20.0f);
     REQUIRE(m3d::determinant(m3d::Mat3{{2, 1, 0}, {0, 4, 1}, {3, -1, 1}}) == 13.0f);
 }
+
+TEST_CASE("Mat3: Traspuesta de una matriz", "[mat3]")
+{
+    m3d::Mat3 A = {{1, 0, 2}, {2, 1, 0}, {0, 4, 1}};
+    m3d::Mat3 A_T = {{1, 2, 0}, {0, 1, 4}, {2, 0, 1}};
+    m3d::Mat3 B = {{2, 1, 0}, {0, -1, 2}, {1, 0, 1}};
+
+    REQUIRE(transpose(A) == A_T);
+    REQUIRE(transpose(transpose(A)) == A);
+    REQUIRE(transpose(m3d::identity_3()) == m3d::identity_3());
+    REQUIRE(transpose(A * B) == transpose(B) * transpose(A));
+}
+
+TEST_CASE("Mat3: Inversa de una matriz", "[mat3]")
+{
+    m3d::Mat3 M{{2, 1, 0}, {0, 3, 1}, {1, 2, 1}};
+    m3d::Mat3 N{{2, 1.5, 10}, {0, 1, 1}, {4, -1.2, -8.1}};
+
+    REQUIRE(nearly_equal(inverse(M).cols[1], m3d::Vec3{1.0f / 3.0f, 2.0f / 3.0f, -2.0f / 3.0f}));
+    REQUIRE(nearly_equal(transpose(inverse(M)).cols[1], m3d::Vec3{-1.0f / 3.0f, 2.0f / 3.0f, -1.0f}));
+    REQUIRE(nearly_equal(M * inverse(M), m3d::identity_3()));
+    REQUIRE(nearly_equal(inverse(M) * M, m3d::identity_3()));
+    REQUIRE(m3d::nearly_equal(m3d::determinant(inverse(M)), 1.0f / m3d::determinant(M)));
+    REQUIRE(nearly_equal(inverse(inverse(M)), M));
+    REQUIRE(nearly_equal(inverse(M * N), inverse(N) * inverse(M)));
+    REQUIRE_FALSE(nearly_equal(inverse(M * N), inverse(M) * inverse(N)));
+
+    STATIC_REQUIRE(inverse(m3d::identity_3()) == m3d::identity_3());
+}

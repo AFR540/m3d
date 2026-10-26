@@ -102,7 +102,7 @@ TEST_CASE("Mat4: Determinante matriz", "[mat4]")
     REQUIRE(m3d::nearly_equal(m3d::determinant(m3d::rotate_x(3.0f)), 1.0f));
 }
 
-TEST_CASE("Mat4: Traspuesta de una amtriz", "[mat4]")
+TEST_CASE("Mat4: Traspuesta de una matriz", "[mat4]")
 {
     m3d::Mat4 A = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
     m3d::Mat4 A_T = {{1, 2, 0, 3}, {0, 1, 4, -1}, {2, 0, 1, 1}, {-1, 3, 0, 2}};
