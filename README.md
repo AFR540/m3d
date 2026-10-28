@@ -81,18 +81,20 @@ El resultado no depende del sentido de `n`: `n` y `−n` dan el mismo reflejo, p
 
 ### `inverse` y la matriz singular
 
-`inverse(m)` (de momento, solo para `Mat3`) tiene como precondición que `m` sea invertible: `determinant(m)` no debe ser casi cero. Se comprueba con `nearly_equal(det, 0.0f, 1e-5f, 1e-12f)`. Al comparar con `0`, la tolerancia relativa no actúa, así que el criterio efectivo es absoluto: se rechaza cualquier matriz con `|det| < 1e-12`.
+`inverse(m)`, para `Mat3` y `Mat4`, tiene como precondición que `m` sea invertible: `determinant(m)` no debe ser casi cero. Se comprueba con `nearly_equal(det, 0.0f, 1e-5f, 1e-12f)`. Al comparar con `0`, la tolerancia relativa no actúa, así que el criterio efectivo es absoluto: se rechaza cualquier matriz con `|det| < 1e-12`.
 
 - En Debug, si no se cumple, salta un `assert` y el programa se detiene.
 - En Release (`NDEBUG`) no se comprueba nada. Con `det` exactamente `0`, `1.0f / det` da infinito, y la matriz resultante sale llena de infinitos o de NaN (`0 · inf`), según la componente, que se propagan a todo lo que la use. Con un `det` distinto de cero pero por debajo del umbral no aparecen NaN: salen valores enormes con aspecto de número normal.
 
 Quien llama es responsable de no invertir una matriz que pueda ser singular. Es el mismo contrato que `normalize`, por los mismos motivos: no pagar la comprobación en Release y no depender de excepciones.
 
-**Por qué `1e-12`.** El `assert` solo pretende cazar las matrices **claramente degeneradas**, como columnas paralelas o una columna nula, no juzgar si una matriz está mal condicionada. Un umbral absoluto sobre el determinante depende de la escala: una escala uniforme `k` tiene `det = k³`. Con `1e-12`, el `assert` salta con escalas uniformes por debajo de unos `1e-4`. Se descartó `1e-5`, la tolerancia por defecto de `nearly_equal`, porque rechazaría matrices perfectamente invertibles como una escala de `0.02` (`det = 8e-6`). `1e-12` es además el mismo umbral que usa `normalize`.
+**Por qué `1e-12`.** El `assert` solo pretende cazar las matrices **claramente degeneradas**, como columnas paralelas o una columna nula, no juzgar si una matriz está mal condicionada. Un umbral absoluto sobre el determinante depende de la escala: una escala uniforme `k` tiene `det = k³`. Con `1e-12`, el `assert` salta con escalas uniformes por debajo de unos `1e-4`. Se descartó `1e-5`, la tolerancia por defecto de `nearly_equal`, porque rechazaría matrices perfectamente invertibles como una escala de `0.02` (`det = 8e-6`). `1e-12` es además el mismo umbral que usa `normalize`. En `Mat4` vale el mismo umbral sin cambiar nada: una `scale` de 4×4 tiene `det = sx · sy · sz · 1`, igual que su equivalente 3×3, porque la fila y la columna homogéneas aportan un `1`.
 
 La precondición no tiene test: un `assert` que salta aborta el proceso de tests entero, y en la CI de Windows, que compila en Release, ni siquiera llegaría a comprobarse.
 
 **Cálculo.** La inversa se obtiene por la adjunta, `A⁻¹(r,c) = C(c,r) / det`. En 3×3, los productos vectoriales de las columnas dan directamente las **filas** de la inversa multiplicadas por `det`: la fila 0 es `cross(c1, c2)`, la fila 1 es `cross(c2, c0)` y la fila 2 es `cross(c0, c1)`. Cada una es perpendicular a dos de las columnas, y su producto escalar con la tercera es el producto mixto, es decir, el determinante. Como `Mat3` se guarda por columnas, se construye la matriz con esas filas y se traspone.
+
+En 4×4 no existe ese atajo con el `cross` de dos vectores, pero la estructura es la misma. `cross(a, b, c)` sobre tres `Vec4` devuelve un vector perpendicular a los tres, cuya componente `i` es el menor 3×3 que queda al quitar la componente `i` de `a`, `b` y `c`, con signo `+ - + -`. Aplicado a las otras tres columnas en orden creciente, da la columna `c` de la matriz de cofactores salvo el signo `(-1)^c`, que `inverse` aplica negando las columnas 1 y 3. Entre los dos signos forman el tablero `(-1)^(r+c)`. Después, igual que en 3×3, se traspone y se divide por `det`.
 
 ### `constexpr`
 

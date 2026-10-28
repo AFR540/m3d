@@ -2,6 +2,7 @@
 #include "core.hpp"
 #include "mat3.hpp"
 #include "vec4.hpp"
+#include <cassert>
 #include <cmath>
 
 namespace m3d
