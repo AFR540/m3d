@@ -81,6 +81,28 @@ namespace m3d
                 {m.cols[0].w, m.cols[1].w, m.cols[2].w, m.cols[3].w}};
     }
 
+    constexpr Vec4 cross(const Vec4 &vec1, const Vec4 &vec2, const Vec4 &vec3)
+    {
+        return {
+            determinant(Mat3{remove_component(vec1, 0), remove_component(vec2, 0), remove_component(vec3, 0)}),
+            -determinant(Mat3{remove_component(vec1, 1), remove_component(vec2, 1), remove_component(vec3, 1)}),
+            determinant(Mat3{remove_component(vec1, 2), remove_component(vec2, 2), remove_component(vec3, 2)}),
+            -determinant(Mat3{remove_component(vec1, 3), remove_component(vec2, 3), remove_component(vec3, 3)})};
+    }
+
+    constexpr Mat4 inverse(const Mat4 &m)
+    {
+        const f32 det = determinant(m);
+        assert(!nearly_equal(det, 0.0f, 1e-5f, 1e-12f));
+        const f32 det_1 = 1.0f / det;
+
+        return transpose(Mat4{
+            cross(m.cols[1], m.cols[2], m.cols[3]) * det_1,
+            -cross(m.cols[0], m.cols[2], m.cols[3]) * det_1,
+            cross(m.cols[0], m.cols[1], m.cols[3]) * det_1,
+            -cross(m.cols[0], m.cols[1], m.cols[2]) * det_1});
+    }
+
     constexpr bool nearly_equal(const Mat4 &m1, const Mat4 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         return nearly_equal(m1.cols[0], m2.cols[0], epsilon, abs_eps) &&

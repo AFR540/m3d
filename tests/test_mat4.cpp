@@ -114,3 +114,34 @@ TEST_CASE("Mat4: Traspuesta de una matriz", "[mat4]")
     REQUIRE(transpose(A * B) == transpose(B) * transpose(A));
     REQUIRE(nearly_equal(m3d::rotate_x(1.5f) * transpose(m3d::rotate_x(1.5f)), m3d::identity()));
 }
+
+TEST_CASE("Mat4: Producto vectorial de tres Vec4", "[mat4]")
+{
+    m3d::Mat4 A = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
+    m3d::Vec4 cof_0 = cross(A.cols[1], A.cols[2], A.cols[3]);
+
+    REQUIRE(cof_0 == m3d::Vec4{17, 5, -20, -13});
+    REQUIRE(dot(A.cols[0], cof_0) == m3d::determinant(A));
+    REQUIRE(dot(A.cols[1], cof_0) == 0.0f);
+    REQUIRE(dot(A.cols[2], cof_0) == 0.0f);
+    REQUIRE(dot(A.cols[3], cof_0) == 0.0f);
+    REQUIRE(cross(A.cols[2], A.cols[1], A.cols[3]) == -cof_0);
+
+    STATIC_REQUIRE(cross(m3d::Vec4{0, 1, 0, 0}, m3d::Vec4{0, 0, 1, 0}, m3d::Vec4{0, 0, 0, 1}) == m3d::Vec4{1, 0, 0, 0});
+}
+
+TEST_CASE("Mat4: Inversa de una matriz", "[mat4]")
+{
+    m3d::Mat4 M = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
+    m3d::Mat4 N = {{2, 1, 0, 4}, {0, -1, 2, 0}, {1, 0, 1, -2}, {0, 3, 1, 1}};
+
+    REQUIRE(m3d::nearly_equal(transpose(inverse(M)).cols[0], m3d::Vec4{-1.7f, -0.5f, 2.0f, 1.3f}));
+    REQUIRE(nearly_equal(M * inverse(M), m3d::identity()));
+    REQUIRE(nearly_equal(inverse(M) * M, m3d::identity()));
+    REQUIRE(m3d::nearly_equal(m3d::determinant(inverse(M)), 1.0f / m3d::determinant(M)));
+    REQUIRE(nearly_equal(inverse(inverse(M)), M));
+    REQUIRE(nearly_equal(inverse(M * N), inverse(N) * inverse(M)));
+    REQUIRE_FALSE(nearly_equal(inverse(M * N), inverse(M) * inverse(N)));
+
+    STATIC_REQUIRE(inverse(m3d::identity()) == m3d::identity());
+}
