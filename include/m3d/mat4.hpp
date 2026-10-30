@@ -104,6 +104,19 @@ namespace m3d
             -cross(m.cols[0], m.cols[1], m.cols[2]) * det_1});
     }
 
+    inline Mat4 look_at(const Vec3 &eye, const Vec3 &center, const Vec3 &up)
+    {
+        const Vec3 f = normalize(center - eye);
+        const Vec3 r = normalize(cross(f, up));
+        const Vec3 u = cross(r, f);
+
+        const Mat4 R = {{r, 0}, {u, 0}, {-f, 0}, {0, 0, 0, 1}};
+
+        assert(!nearly_equal(determinant(R), 0.0f, 1e-5f, 1e-12f));
+
+        return transpose(R) * translate(-eye);
+    }
+
     constexpr bool nearly_equal(const Mat4 &m1, const Mat4 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         return nearly_equal(m1.cols[0], m2.cols[0], epsilon, abs_eps) &&

@@ -145,3 +145,48 @@ TEST_CASE("Mat4: Inversa de una matriz", "[mat4]")
 
     STATIC_REQUIRE(inverse(m3d::identity()) == m3d::identity());
 }
+
+TEST_CASE("Mat4: Look at", "[mat4]")
+{
+    REQUIRE(look_at(m3d::Vec3{0, 0, 5}, m3d::Vec3{0, 0, 0}, m3d::Vec3{0, 1, 0}) == translate(m3d::Vec3{0, 0, -5}));
+    REQUIRE(nearly_equal(look_at(m3d::Vec3{5, 0, 0}, m3d::Vec3{0, 0, 0}, m3d::Vec3{0, 1, 0}), transpose(m3d::rotate_y(m3d::radians(90.0f))) * translate(m3d::Vec3{-5, 0, 0})));
+    REQUIRE(m3d::nearly_equal(look_at(m3d::Vec3{5, 0, 0}, m3d::Vec3{0, 0, 0}, m3d::Vec3{0, 1, 0}) * m3d::Vec4{0, 0, 0, 1}, m3d::Vec4{0, 0, -5, 1}));
+}
+
+TEST_CASE("Mat4: Propiedades de look at", "[mat4]")
+{
+    struct Camera
+    {
+        m3d::Vec3 eye, center, up;
+    };
+    // Un caso con numeros 3-4-5 y otro sin simetrias, con up no perpendicular a la mirada
+    const Camera cameras[] = {
+        {{4, 0, 3}, {0, 0, 0}, {0, 1, 0}},
+        {{1, 2, 3}, {4, -1, 0}, {0, 1, 0}},
+    };
+
+    for (const Camera &c : cameras)
+    {
+        const m3d::Mat4 V = look_at(c.eye, c.center, c.up);
+        const m3d::Vec3 f = normalize(c.center - c.eye);
+        const m3d::f32 d = distance(c.eye, c.center);
+
+        // El ojo va al origen y el centro queda delante, en -Z
+        REQUIRE(m3d::nearly_equal(V * m3d::Vec4{c.eye, 1}, m3d::Vec4{0, 0, 0, 1}));
+        REQUIRE(m3d::nearly_equal(V * m3d::Vec4{c.center, 1}, m3d::Vec4{0, 0, -d, 1}));
+
+        // La mirada es una direccion: va a -Z sin que actue la traslacion
+        REQUIRE(m3d::nearly_equal(V * m3d::Vec4{f, 0}, m3d::Vec4{0, 0, -1, 0}));
+
+        // up no tiene por que ser perpendicular a f: solo se exige que no se tuerza ni quede boca abajo
+        const m3d::Vec4 up_view = V * m3d::Vec4{c.up, 0};
+        REQUIRE(m3d::nearly_equal(up_view.x, 0.0f));
+        REQUIRE(up_view.y > 0.0f);
+
+        // +1 y no -1: una base con f en lugar de -f seria ortogonal pero con reflexion
+        REQUIRE(m3d::nearly_equal(m3d::determinant(V), 1.0f));
+
+        // La inversa de la vista es la colocacion de la camara
+        REQUIRE(m3d::nearly_equal(inverse(V) * m3d::Vec4{0, 0, 0, 1}, m3d::Vec4{c.eye, 1}));
+    }
+}
