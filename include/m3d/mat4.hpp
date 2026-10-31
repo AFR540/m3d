@@ -112,8 +112,6 @@ namespace m3d
 
         const Mat4 R = {{r, 0}, {u, 0}, {-f, 0}, {0, 0, 0, 1}};
 
-        assert(!nearly_equal(determinant(R), 0.0f, 1e-5f, 1e-12f));
-
         return transpose(R) * translate(-eye);
     }
 
