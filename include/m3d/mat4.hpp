@@ -115,6 +115,24 @@ namespace m3d
         return transpose(R) * translate(-eye);
     }
 
+    // fov_y se espra en radianes
+    inline Mat4 perspective(const f32 fov_y, const f32 aspect, const f32 z_near, const f32 z_far)
+    {
+        assert(fov_y > 0.0f && fov_y < kPi);
+        assert(z_near > 0.0f);
+        assert(z_near < z_far);
+        assert(aspect > 0.0f);
+
+        const f32 s = 1.0f / std::tan(fov_y / 2.0f);
+        const f32 A = z_far / (z_near - z_far);
+        const f32 B = z_far * z_near / (z_near - z_far);
+
+        return {{s / aspect, 0, 0, 0},
+                {0, s, 0, 0},
+                {0, 0, A, -1},
+                {0, 0, B, 0}};
+    }
+
     constexpr bool nearly_equal(const Mat4 &m1, const Mat4 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         return nearly_equal(m1.cols[0], m2.cols[0], epsilon, abs_eps) &&
