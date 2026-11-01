@@ -1,5 +1,15 @@
 #include <catch2/catch_test_macros.hpp>
+#include <iterator>
 #include <m3d/mat4.hpp>
+
+namespace
+{
+    // Division de perspectiva: de espacio de clip a NDC
+    m3d::Vec4 to_ndc(const m3d::Vec4 &clip)
+    {
+        return {clip.x / clip.w, clip.y / clip.w, clip.z / clip.w, 1.0f};
+    }
+}
 
 TEST_CASE("Mat4: Construccion matriz", "[mat4]")
 {
@@ -188,5 +198,96 @@ TEST_CASE("Mat4: Propiedades de look at", "[mat4]")
 
         // La inversa de la vista es la colocacion de la camara
         REQUIRE(m3d::nearly_equal(inverse(V) * m3d::Vec4{0, 0, 0, 1}, m3d::Vec4{c.eye, 1}));
+    }
+}
+
+TEST_CASE("Mat4: Perspective", "[mat4]")
+{
+    const m3d::Vec4 P{2.0f, 1.0f, -2.0f, 1.0f};
+    const m3d::Vec4 P_perspective = m3d::perspective(m3d::radians(90.0f), 2.0f, 1.0f, 100.0f) * P;
+
+    REQUIRE(nearly_equal(P_perspective, m3d::Vec4{1.0f, 1.0f, 1.01010101f, 2.0f}));
+
+    const m3d::Vec3 P_3{2.0f, 1.0f, -2.0f};
+    const m3d::Vec4 points[] = {
+        {P_3, 1.0f},
+        {P_3 * 2, 1.0f},
+        {P_3 * 3, 1.0f},
+        {P_3 * 4, 1.0f}};
+
+    const m3d::f32 x_ndc = P_perspective.x / P_perspective.w;
+    const m3d::f32 y_ndc = P_perspective.y / P_perspective.w;
+
+    for (const m3d::Vec4 &p : points)
+    {
+        const m3d::Vec4 p_prima = m3d::perspective(m3d::radians(90.0f), 2.0f, 1.0f, 100.0f) * p;
+
+        REQUIRE(m3d::nearly_equal(p_prima.w, -p.z));
+        REQUIRE(m3d::nearly_equal(p_prima.x / p_prima.w, x_ndc));
+        REQUIRE(m3d::nearly_equal(p_prima.y / p_prima.w, y_ndc));
+    }
+
+    // Puntos consecutivos del rayo: en clip x e y aun son distintas, la division por w las iguala.
+    // La profundidad no se iguala: z_ndc crece con la distancia
+    const m3d::Mat4 proj = m3d::perspective(m3d::radians(90.0f), 2.0f, 1.0f, 100.0f);
+    for (std::size_t i = 1; i < std::size(points); ++i)
+    {
+        const m3d::Vec4 near_clip = proj * points[i - 1];
+        const m3d::Vec4 far_clip = proj * points[i];
+
+        REQUIRE_FALSE(m3d::nearly_equal(near_clip.x, far_clip.x));
+        REQUIRE_FALSE(m3d::nearly_equal(near_clip.y, far_clip.y));
+        REQUIRE(to_ndc(near_clip).z < to_ndc(far_clip).z);
+    }
+}
+
+TEST_CASE("Mat4: Planos near y far de perspective", "[mat4]")
+{
+    // Valores sin simetrias: tan(30) no es exacta y aspect distinto de 1
+    const m3d::f32 n = 0.5f;
+    const m3d::f32 f = 50.0f;
+    const m3d::Mat4 proj = m3d::perspective(m3d::radians(60.0f), 1.5f, n, f);
+
+    // Sobre el eje: near va a z = 0 y far a z = 1
+    REQUIRE(m3d::nearly_equal(to_ndc(proj * m3d::Vec4{0, 0, -n, 1}).z, 0.0f));
+    REQUIRE(m3d::nearly_equal(to_ndc(proj * m3d::Vec4{0, 0, -f, 1}).z, 1.0f));
+
+    // Fuera del eje la profundidad es la misma: los planos no quedan inclinados
+    REQUIRE(m3d::nearly_equal(to_ndc(proj * m3d::Vec4{0.2f, -0.1f, -n, 1}).z, 0.0f));
+    REQUIRE(m3d::nearly_equal(to_ndc(proj * m3d::Vec4{10.0f, 5.0f, -f, 1}).z, 1.0f));
+}
+
+TEST_CASE("Mat4: Vertices del frustum", "[mat4]")
+{
+    const m3d::f32 fov_y = m3d::radians(60.0f);
+    const m3d::f32 aspect = 1.5f;
+    const m3d::f32 n = 0.5f;
+    const m3d::f32 f = 50.0f;
+    const m3d::Mat4 proj = m3d::perspective(fov_y, aspect, n, f);
+
+    struct Plane
+    {
+        m3d::f32 distance, z_ndc;
+    };
+    const Plane planes[] = {{n, 0.0f}, {f, 1.0f}};
+    const m3d::f32 signs[] = {-1.0f, 1.0f};
+
+    for (const Plane &plane : planes)
+    {
+        // Semialtura y semianchura del frustum a esa distancia
+        const m3d::f32 h = plane.distance * std::tan(fov_y / 2.0f);
+        const m3d::f32 w = aspect * h;
+
+        for (const m3d::f32 sx : signs)
+        {
+            for (const m3d::f32 sy : signs)
+            {
+                const m3d::Vec4 clip = proj * m3d::Vec4{sx * w, sy * h, -plane.distance, 1};
+
+                // w de clip es la distancia al vertice, no 1
+                REQUIRE(m3d::nearly_equal(clip.w, plane.distance));
+                REQUIRE(m3d::nearly_equal(to_ndc(clip), m3d::Vec4{sx, sy, plane.z_ndc, 1}));
+            }
+        }
     }
 }

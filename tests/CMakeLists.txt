@@ -28,6 +28,7 @@ add_executable(m3d_test
     test_mat4.cpp
     test_vs_glm.cpp)
 target_link_libraries(m3d_test PRIVATE m3d Catch2::Catch2WithMain glm::glm)
+target_compile_definitions(m3d_test PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
 
 add_test(NAME test_core COMMAND m3d_test "[core]")
 add_test(NAME test_vec2 COMMAND m3d_test "[vec2]")

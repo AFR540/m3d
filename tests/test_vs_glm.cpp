@@ -61,3 +61,45 @@ TEST_CASE("GLM: comparacion LookAt", "[vs_glm]")
         REQUIRE(nearly_equal(m3d::look_at(c.eye, c.center, c.up), expected));
     }
 }
+
+TEST_CASE("GLM: comparacion perspective", "[vs_glm]")
+{
+    struct Perspective
+    {
+        m3d::f32 fov_y, aspect, z_near, z_far;
+    };
+
+    const Perspective pData[] = {
+        {m3d::radians(90.0f), 2.0f, 1.0f, 100.0f},
+        {m3d::radians(40.0f), 1.5f, 1.0f, 60.0f},
+        {m3d::radians(120.0f), 3.0f, 2.0f, 10.0f},
+        {m3d::radians(90.0f), 3.0f, 1.0f, 100.0f},
+        {m3d::radians(90.0f), 1.0f, 1.0f, 50.0f},
+        {m3d::radians(20.0f), 3.5f, 10.0f, 30.0f},
+    };
+
+    const m3d::Vec4 points[] = {
+        {2.0f, 3.0f, -1.0f, 1.0f},
+        {1.0f, 1.0f, -1.0f, 1.0f},
+        {2.6f, 5.0f, -3.0f, 1.0f},
+        {4.0f, 6.0f, -2.0f, 1.0f},
+        {6.0f, 9.0f, -3.0f, 1.0f},
+        {2.0f, 1.0f, -12.0f, 1.0f},
+    };
+
+    for (const Perspective &perspective : pData)
+    {
+        const m3d::Mat4 pers_m3d = m3d::perspective(perspective.fov_y, perspective.aspect, perspective.z_near, perspective.z_far);
+        const glm::mat4 pers_glm = glm::perspective(perspective.fov_y, perspective.aspect, perspective.z_near, perspective.z_far);
+        REQUIRE(nearly_equal(pers_m3d, to_m3d(pers_glm)));
+        for (const m3d::Vec4 &point : points)
+        {
+            const glm::vec4 point_glm = to_glm(point);
+
+            const m3d::Vec4 p_prima_m3d = pers_m3d * point;
+            const glm::vec4 p_prima_glm = pers_glm * point_glm;
+
+            REQUIRE(nearly_equal(p_prima_m3d, to_m3d(p_prima_glm)));
+        }
+    }
+}
