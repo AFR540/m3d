@@ -76,6 +76,9 @@ TEST_CASE("GLM: comparacion perspective", "[vs_glm]")
         {m3d::radians(90.0f), 3.0f, 1.0f, 100.0f},
         {m3d::radians(90.0f), 1.0f, 1.0f, 50.0f},
         {m3d::radians(20.0f), 3.5f, 10.0f, 30.0f},
+        {m3d::radians(90.0f), 0.3f, 10.0f, 30.0f},
+        {m3d::radians(20.0f), 0.5f, 10.0f, 30.0f},
+        {m3d::radians(130.0f), 0.9f, 100.0f, 101.0f},
     };
 
     const m3d::Vec4 points[] = {
@@ -101,5 +104,36 @@ TEST_CASE("GLM: comparacion perspective", "[vs_glm]")
 
             REQUIRE(nearly_equal(p_prima_m3d, to_m3d(p_prima_glm)));
         }
+    }
+}
+
+TEST_CASE("GLM: comparacion orthographic", "[vs_glm]")
+{
+    struct OrthoData
+    {
+        const m3d::f32 left, right, bottom, top, z_near, z_far;
+    };
+
+    const OrthoData data[] = {
+        {1.0f, 10.0f, 1.0f, 10.f, 1.0f, 100.0f},
+        {3.0f, 10.0f, 14.0f, 30.f, 1.0f, 50.0f},
+        {21.0f, 50.0f, 121.0f, 60.f, 1.0f, 50.0f},
+        {10.0f, 20.0f, 11.0f, 60.f, 200.0f, 250.0f},
+        {12.4f, 15.0f, 1.0f, 60.f, 1.0f, 10.0f},
+        {53.2f, 10.0f, 1.0f, 2.f, 10.0f, 100.0f},
+        {4.0f, 10.0f, 5.0f, 10.f, 10.0f, 20.0f},
+        {100.0f, 200.0f, 6.0f, 10.f, 5.0f, 10.0f},
+        {12.0f, 10.0f, 1.0f, 10.f, 1.0f, 100.0f},
+        {12.0f, 1.0f, 1.0f, 10.f, 1.0f, 100.0f},
+        {-10.0f, 10.0f, -5.0f, 5.0f, 1.0f, 100.0f},
+        {-4.0f, 4.0f, -3.0f, 3.0f, 0.0f, 50.0f},
+        {-4.0f, 4.0f, -3.0f, 3.0f, -20.0f, 20.0f}};
+
+    for (const OrthoData &d : data)
+    {
+        const m3d::Mat4 ortho_m3d = m3d::orthographic(d.left, d.right, d.bottom, d.top, d.z_near, d.z_far);
+        const glm::mat4 ortho_glm = glm::ortho(d.left, d.right, d.bottom, d.top, d.z_near, d.z_far);
+
+        REQUIRE(nearly_equal(ortho_m3d, to_m3d(ortho_glm)));
     }
 }

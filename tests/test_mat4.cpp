@@ -291,3 +291,39 @@ TEST_CASE("Mat4: Vertices del frustum", "[mat4]")
         }
     }
 }
+
+TEST_CASE("Mat4: Orthographic", "[mat4]")
+{
+    // Caja canonica: x e y ya estan en [-1, 1] y z en [0, 1] mirando a -Z, asi que solo invierte z
+    STATIC_REQUIRE(m3d::orthographic(-1, 1, -1, 1, 0, 1) == m3d::scale(m3d::Vec3{1, 1, -1}));
+
+    // Caja sin simetrias y con near negativo: empieza detras de la camara, y en ortografica es valido
+    const m3d::f32 l = 2.0f, r = 6.0f, b = -1.0f, t = 3.0f, n = -2.0f, f = 8.0f;
+    const m3d::Mat4 proj = m3d::orthographic(l, r, b, t, n, f);
+
+    // Los ocho vertices de la caja van a las esquinas del cubo de NDC, y w sigue valiendo 1
+    struct Corner
+    {
+        m3d::f32 x, y, z;
+        m3d::Vec4 ndc;
+    };
+    const Corner corners[] = {
+        {l, b, -n, {-1, -1, 0, 1}},
+        {r, b, -n, {1, -1, 0, 1}},
+        {l, t, -n, {-1, 1, 0, 1}},
+        {r, t, -n, {1, 1, 0, 1}},
+        {l, b, -f, {-1, -1, 1, 1}},
+        {r, b, -f, {1, -1, 1, 1}},
+        {l, t, -f, {-1, 1, 1, 1}},
+        {r, t, -f, {1, 1, 1, 1}},
+    };
+
+    for (const Corner &c : corners)
+    {
+        REQUIRE(m3d::nearly_equal(proj * m3d::Vec4{c.x, c.y, c.z, 1}, c.ndc));
+    }
+
+    // Profundidad lineal: el centro de la caja va al centro del cubo, con z_ndc = 0.5
+    const m3d::Vec4 center{(l + r) / 2.0f, (b + t) / 2.0f, -(n + f) / 2.0f, 1};
+    REQUIRE(m3d::nearly_equal(proj * center, m3d::Vec4{0, 0, 0.5f, 1}));
+}

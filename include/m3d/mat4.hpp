@@ -133,6 +133,22 @@ namespace m3d
                 {0, 0, B, 0}};
     }
 
+    constexpr Mat4 orthographic(const f32 left, const f32 right, const f32 bottom, const f32 top, const f32 z_near, const f32 z_far)
+    {
+        assert(!nearly_equal(right - left, 0.0f));
+        assert(!nearly_equal(top - bottom, 0.0f));
+        assert(z_near < z_far);
+
+        const f32 C = 1.0f / (z_near - z_far);
+        const f32 D = z_near / (z_near - z_far);
+        const f32 E = 2.0f / (right - left);
+        const f32 F = -(right + left) / (right - left);
+        const f32 G = 2.0f / (top - bottom);
+        const f32 H = -(top + bottom) / (top - bottom);
+
+        return {{E, 0, 0, 0}, {0, G, 0, 0}, {0, 0, C, 0}, {F, H, D, 1.0f}};
+    }
+
     constexpr bool nearly_equal(const Mat4 &m1, const Mat4 &m2, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         return nearly_equal(m1.cols[0], m2.cols[0], epsilon, abs_eps) &&
