@@ -88,3 +88,19 @@ Se descarta también dejarla sin inicializar, por coherencia con los vectores, q
 - **No es la misma regla que en los vectores.** `Vec4{}` es cero y `Mat4{}` es la identidad. La regla común es la del elemento neutro, no la de inicializar a cero.
 - **La matriz cero hay que construirla de forma explícita**, a partir de cuatro columnas nulas.
 - **Diferencia con GLM.** GLM inicializaba sus matrices a la identidad hasta la versión 0.9.8; desde la 0.9.9 las deja sin inicializar, salvo que se defina `GLM_FORCE_CTOR_INIT`. Hay que tenerlo en cuenta al portar código entre `m3d` y GLM, o al contrastarlas en los tests.
+
+## `Quat` como tipo propio, no como alias de `Vec4`
+
+### Decisión
+
+`Quat` es un `struct` propio con cuatro componentes `f32` con nombre, en el orden `x`, `y`, `z`, `w`. No es un alias de `Vec4` (`using Quat = Vec4;`) aunque tenga los mismos campos: un quaternion se parece a un `Vec4`, pero no es lo mismo. Su `w` no distingue punto de dirección, y un `Vec4` como `(px, py, pz, 1)` no tiene sentido como rotación.
+
+### Alternativa descartada
+
+**Alias de `Vec4`.** Ahorraría declarar de nuevo las componentes y las operaciones que ya tiene `Vec4`. Se descarta porque un alias no crea un tipo nuevo, solo otro nombre para el mismo tipo. El producto que compone rotaciones, `operator*(Quat, Quat)`, sería en realidad `operator*(Vec4, Vec4)`, y `a * b` entre dos `Vec4` cualesquiera de la biblioteca, por ejemplo dos columnas de una `Mat4`, compilaría y calcularía un producto de quaternions sin ningún aviso. Con un tipo propio, mezclar un `Vec4` y un `Quat` es un error de compilación.
+
+GLM y Unreal hacen lo mismo: `glm::qua` es un tipo distinto de `glm::vec4`, y `FQuat` es distinto de `FVector4`.
+
+### Consecuencias
+
+- **No se hereda nada de `Vec4`.** Cada operación que necesite `Quat` se declara para `Quat`, aunque la cuenta coincida con la de `Vec4`.

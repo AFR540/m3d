@@ -26,6 +26,7 @@ add_executable(m3d_test
     test_vec4.cpp
     test_mat3.cpp
     test_mat4.cpp
+    test_quat.cpp
     test_vs_glm.cpp)
 target_link_libraries(m3d_test PRIVATE m3d Catch2::Catch2WithMain glm::glm)
 target_compile_definitions(m3d_test PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
@@ -36,6 +37,7 @@ add_test(NAME test_vec3 COMMAND m3d_test "[vec3]")
 add_test(NAME test_vec4 COMMAND m3d_test "[vec4]")
 add_test(NAME test_mat3 COMMAND m3d_test "[mat3]")
 add_test(NAME test_mat4 COMMAND m3d_test "[mat4]")
+add_test(NAME test_quat COMMAND m3d_test "[quat]")
 add_test(NAME test_vs_glm COMMAND m3d_test "[vs_glm]")
 
 if(MSVC)
