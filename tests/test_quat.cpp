@@ -87,6 +87,78 @@ TEST_CASE("Quat: from_axis_angle", "[quat]")
     }
 }
 
+TEST_CASE("Quat: dot y division por escalar", "[quat]")
+{
+    STATIC_REQUIRE(m3d::dot(m3d::Quat{1, 2, 3, 4}, m3d::Quat{5, 6, 7, 8}) == 70.0f);
+    STATIC_REQUIRE(nearly_equal(m3d::Quat{2, 4, 6, 8} / 2.0f, m3d::Quat{1, 2, 3, 4}));
+
+    m3d::Quat q{2, 4, 6, 8};
+    q /= 2.0f;
+    REQUIRE(nearly_equal(q, m3d::Quat{1, 2, 3, 4}));
+}
+
+TEST_CASE("Quat: conjugate", "[quat]")
+{
+    SECTION("Niega x, y, z y mantiene w")
+    {
+        STATIC_REQUIRE(nearly_equal(m3d::conjugate(m3d::Quat{1, 2, 3, 4}), m3d::Quat{-1, -2, -3, 4}));
+    }
+
+    SECTION("Es el giro con angulo opuesto")
+    {
+        const m3d::Vec3 n = m3d::normalize(m3d::Vec3{1, 2, 3});
+        const m3d::f32 angle = m3d::radians(70.0f);
+
+        REQUIRE(nearly_equal(m3d::conjugate(m3d::from_axis_angle(n, angle)), m3d::from_axis_angle(n, -angle)));
+    }
+}
+
+TEST_CASE("Quat: inverse", "[quat]")
+{
+    SECTION("Valores contra papel")
+    {
+        STATIC_REQUIRE(nearly_equal(m3d::inverse(m3d::Quat{1, 0, 0, 1}), m3d::Quat{-0.5f, 0, 0, 0.5f}));
+        REQUIRE(nearly_equal(m3d::inverse(m3d::Quat{1, 2, 3, 4}),
+                             m3d::Quat{-1.0f / 30.0f, -2.0f / 30.0f, -3.0f / 30.0f, 4.0f / 30.0f}));
+    }
+
+    SECTION("q * inverse(q) es la identidad por los dos lados")
+    {
+        const m3d::Quat unit = m3d::from_axis_angle(m3d::normalize(m3d::Vec3{1, 2, 3}), m3d::radians(30.0f));
+
+        for (const m3d::Quat &q : {unit, m3d::Quat{1, 0, 0, 1}, m3d::Quat{1, 2, 3, 4}, m3d::Quat{-0.5f, 2, 0.25f, 3}})
+        {
+            REQUIRE(nearly_equal(q * m3d::inverse(q), m3d::Quat{}));
+            REQUIRE(nearly_equal(m3d::inverse(q) * q, m3d::Quat{}));
+        }
+    }
+}
+
+TEST_CASE("Quat: normalize", "[quat]")
+{
+    SECTION("Valores contra papel")
+    {
+        REQUIRE(nearly_equal(m3d::normalize(m3d::Quat{0, 0, 0, 2}), m3d::Quat{}));
+
+        const m3d::f32 l = std::sqrt(30.0f);
+        REQUIRE(nearly_equal(m3d::normalize(m3d::Quat{1, 2, 3, 4}), m3d::Quat{1.0f / l, 2.0f / l, 3.0f / l, 4.0f / l}));
+    }
+
+    SECTION("El resultado tiene norma 1")
+    {
+        for (const m3d::Quat &q : {m3d::Quat{1, 0, 0, 1}, m3d::Quat{1, 2, 3, 4}, m3d::Quat{-0.5f, 2, 0.25f, 3}})
+        {
+            REQUIRE(m3d::nearly_equal(norm_squared(m3d::normalize(q)), 1.0f));
+        }
+    }
+
+    SECTION("Un quaternion ya unitario no cambia")
+    {
+        const m3d::Quat unit = m3d::from_axis_angle(m3d::normalize(m3d::Vec3{1, 2, 3}), m3d::radians(30.0f));
+        REQUIRE(nearly_equal(m3d::normalize(unit), unit));
+    }
+}
+
 TEST_CASE("Quat: Producto de quaternions", "[quat]")
 {
     const m3d::Quat qx = m3d::from_axis_angle({1, 0, 0}, m3d::radians(90.0f));

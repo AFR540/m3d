@@ -49,6 +49,20 @@ namespace m3d
                 return x; // This should never happen
             }
         }
+
+        constexpr Quat &operator/=(f32 scalar)
+        {
+            assert(scalar != 0.0f); // Prevent division by zero
+            // Dividing by a scalar is equivalent to multiplying by its reciprocal
+            // One division and four multiplications are generally faster than four divisions.
+            // It has to be tested with nearly_equal because x *=(1.0f / scalar) might not be exactly equal to x /= scalar due to floating-point precision issues.
+            f32 invScalar = 1.0f / scalar;
+            x *= invScalar;
+            y *= invScalar;
+            z *= invScalar;
+            w *= invScalar;
+            return *this;
+        }
     };
 
     constexpr Quat operator*(Quat a, Quat b)
@@ -63,6 +77,11 @@ namespace m3d
                     a.w * b.w - dot(a3, b3)};
     }
 
+    constexpr Quat operator/(Quat a, const f32 &b)
+    {
+        return a /= b;
+    }
+
     inline Quat from_axis_angle(const Vec3 &n, f32 rad)
     {
         assert(nearly_equal(length_squared(n), 1.0f));
@@ -70,6 +89,32 @@ namespace m3d
         const f32 w = std::cos(rad / 2.0f);
 
         return Quat{n.x * s, n.y * s, n.z * s, w};
+    }
+
+    constexpr f32 dot(const Quat &v1, const Quat &v2)
+    {
+        return v1.x * v2.x + v1.y * v2.y + v1.z * v2.z + v1.w * v2.w;
+    }
+
+    constexpr Quat conjugate(const Quat &q)
+    {
+        return {-q.x, -q.y, -q.z, q.w};
+    }
+
+    constexpr Quat inverse(const Quat &q)
+    {
+        f32 lengthSquared = dot(q, q);
+        assert(nearly_equal(lengthSquared, 0.0f, 1e-12f, 1e-12f) == false);
+        return conjugate(q) / lengthSquared;
+    }
+
+    inline Quat normalize(const Quat &q)
+    {
+        f32 lengthSquared = dot(q, q);
+        assert(nearly_equal(lengthSquared, 0.0f, 1e-12f, 1e-12f) == false);
+        f32 l = std::sqrt(lengthSquared);
+
+        return Quat{q.x / l, q.y / l, q.z / l, q.w / l};
     }
 
     constexpr bool nearly_equal(const Quat &a, const Quat &b, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
