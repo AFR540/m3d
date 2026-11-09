@@ -222,3 +222,47 @@ TEST_CASE("GLM: comparacion producto de quaternions", "[vs_glm]")
         REQUIRE(nearly_equal(ab_m3d, ab_glm));
     }
 }
+
+TEST_CASE("GLM: comparacion rotate", "[vs_glm]")
+{
+    const m3d::Vec3 axes[] = {
+        {1, 0, 0},
+        {0, 1, 0},
+        {0, 0, 1},
+        m3d::normalize(m3d::Vec3{1, 2, 3}),
+        m3d::normalize(m3d::Vec3{-2, 1, 0.5f}),
+    };
+
+    // 0 y 180 grados anulan terminos de la formula: estan en la lista, pero no son los unicos
+    const m3d::f32 angles[] = {0.0f, m3d::radians(30.0f), m3d::radians(90.0f), m3d::radians(-45.0f),
+                               m3d::radians(120.0f), m3d::radians(180.0f), m3d::radians(200.0f),
+                               m3d::radians(270.0f)};
+
+    // Vectores no paralelos a la mayoria de los ejes: un vector sobre el eje anula los dos cross
+    const m3d::Vec3 vectors[] = {
+        {1, 0, 0},
+        {0, 0, 1},
+        {1, 2, 3},
+        {-0.5f, 4, 0.25f},
+    };
+
+    for (const m3d::Vec3 &axis : axes)
+    {
+        for (const m3d::f32 angle : angles)
+        {
+            const m3d::Quat q = m3d::from_axis_angle(axis, angle);
+            const glm::quat q_glm = glm::angleAxis(angle, to_glm(axis));
+
+            for (const m3d::Vec3 &v : vectors)
+            {
+                const m3d::Vec3 rotated_m3d = m3d::rotate(q, v);
+                const m3d::Vec3 rotated_glm = to_m3d(q_glm * to_glm(v));
+
+                CAPTURE(axis.x, axis.y, axis.z, angle, v.x, v.y, v.z);
+                CAPTURE(rotated_m3d.x, rotated_m3d.y, rotated_m3d.z);
+                CAPTURE(rotated_glm.x, rotated_glm.y, rotated_glm.z);
+                REQUIRE(nearly_equal(rotated_m3d, rotated_glm));
+            }
+        }
+    }
+}

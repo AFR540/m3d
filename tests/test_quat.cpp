@@ -8,6 +8,13 @@ namespace
     {
         return q.x * q.x + q.y * q.y + q.z * q.z + q.w * q.w;
     }
+
+    constexpr m3d::Vec3 rotate_sandwich(const m3d::Quat &q, const m3d::Vec3 &v)
+    {
+        const m3d::Quat p{v.x, v.y, v.z, 0.0f};
+        const m3d::Quat r{q * p * conjugate(q)};
+        return {r.x, r.y, r.z};
+    }
 }
 
 TEST_CASE("Quat: Construccion", "[quat]")
@@ -190,5 +197,80 @@ TEST_CASE("Quat: Producto de quaternions", "[quat]")
     SECTION("No es conmutativo con ejes no paralelos")
     {
         REQUIRE_FALSE(nearly_equal(qy * qx, qx * qy));
+    }
+}
+
+TEST_CASE("Quat: rotate", "[quat]")
+{
+    const m3d::Vec3 axes[] = {
+        {1, 0, 0},
+        {0, 1, 0},
+        {0, 0, 1},
+        m3d::normalize(m3d::Vec3{1, 2, 3}),
+        m3d::normalize(m3d::Vec3{-2, 1, 0.5f}),
+    };
+
+    const m3d::f32 angles[] = {m3d::radians(30.0f), m3d::radians(90.0f), m3d::radians(-45.0f),
+                               m3d::radians(120.0f), m3d::radians(200.0f), m3d::radians(270.0f)};
+
+    const m3d::Vec3 vectors[] = {
+        {1, 0, 0},
+        {0, 0, 1},
+        {1, 2, 3},
+        {-0.5f, 4, 0.25f},
+    };
+
+    SECTION("Caso canonico del manual: X girado 90 grados sobre Y da -Z")
+    {
+        const m3d::Quat q1 = m3d::from_axis_angle({0, 1, 0}, m3d::radians(90.0f));
+
+        REQUIRE(nearly_equal(m3d::rotate(q1, m3d::Vec3{1, 0, 0}), m3d::Vec3{0, 0, -1}));
+    }
+
+    SECTION("La identidad no mueve el vector")
+    {
+        STATIC_REQUIRE(nearly_equal(m3d::rotate(m3d::Quat{}, m3d::Vec3{1, 2, 3}), m3d::Vec3{1, 2, 3}));
+    }
+
+    SECTION("Un vector sobre el eje no se mueve")
+    {
+        const m3d::Vec3 n = m3d::normalize(m3d::Vec3{1, 2, 3});
+        const m3d::Vec3 v = n * 2.5f;
+
+        REQUIRE(nearly_equal(m3d::rotate(m3d::from_axis_angle(n, m3d::radians(70.0f)), v), v));
+    }
+
+    SECTION("La formula y el sandwich dan el mismo resultado")
+    {
+        for (const m3d::Vec3 &axis : axes)
+        {
+            for (const m3d::f32 angle : angles)
+            {
+                const m3d::Quat q = m3d::from_axis_angle(axis, angle);
+
+                for (const m3d::Vec3 &v : vectors)
+                {
+                    CAPTURE(axis.x, axis.y, axis.z, angle, v.x, v.y, v.z);
+                    REQUIRE(nearly_equal(m3d::rotate(q, v), rotate_sandwich(q, v)));
+                }
+            }
+        }
+    }
+
+    SECTION("Rotar no cambia la longitud")
+    {
+        for (const m3d::Vec3 &axis : axes)
+        {
+            for (const m3d::f32 angle : angles)
+            {
+                const m3d::Quat q = m3d::from_axis_angle(axis, angle);
+
+                for (const m3d::Vec3 &v : vectors)
+                {
+                    CAPTURE(axis.x, axis.y, axis.z, angle, v.x, v.y, v.z);
+                    REQUIRE(m3d::nearly_equal(m3d::length(m3d::rotate(q, v)), m3d::length(v)));
+                }
+            }
+        }
     }
 }

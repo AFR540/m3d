@@ -117,6 +117,15 @@ namespace m3d
         return Quat{q.x / l, q.y / l, q.z / l, q.w / l};
     }
 
+    constexpr Vec3 rotate(const Quat &q, const Vec3 &v)
+    {
+        assert(nearly_equal(dot(q, q), 1.0f));
+        const Vec3 u{q.x, q.y, q.z};
+        const Vec3 cross_uv = cross(u, v);
+
+        return v + 2 * q.w * cross_uv + 2 * cross(u, cross_uv);
+    }
+
     constexpr bool nearly_equal(const Quat &a, const Quat &b, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         return nearly_equal(a.x, b.x, epsilon, abs_eps) &&
