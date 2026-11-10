@@ -296,8 +296,21 @@ TEST_CASE("Quat: to_mat4", "[quat]")
         {-0.5f, 4, 0.25f},
     };
 
+    // Trampa de to_mat4: colocar las imagenes de los ejes por filas da la traspuesta, que es la
+    // rotacion inversa. Cada seccion dice si veria ese error o seria ciega a el
+
+    SECTION("Valores contra papel: 90 grados sobre Y")
+    {
+        // Prediccion escrita antes de ejecutar: Y no se mueve, X acaba en -Z y Z acaba en +X.
+        // Ve la traspuesta: la matriz no es simetrica
+        const m3d::Mat4 expected{{0, 0, -1, 0}, {0, 1, 0, 0}, {1, 0, 0, 0}, {0, 0, 0, 1}};
+
+        REQUIRE(nearly_equal(m3d::to_mat4(m3d::from_axis_angle({0, 1, 0}, m3d::radians(90.0f))), expected));
+    }
+
     SECTION("La identidad da la matriz identidad")
     {
+        // Ciega a la traspuesta: la identidad es su propia traspuesta
         REQUIRE(nearly_equal(m3d::to_mat4(m3d::Quat{}), m3d::identity()));
 
         // to_mat4 es constexpr: se puede evaluar en compilacion
@@ -306,6 +319,8 @@ TEST_CASE("Quat: to_mat4", "[quat]")
 
     SECTION("Composicion del manual: to_mat4(q1 * q2) == to_mat4(q1) * to_mat4(q2)")
     {
+        // Ve la traspuesta porque los ejes no son paralelos: trasponer invierte el orden
+        // del producto, (A * B)^t == B^t * A^t, y estos dos giros no conmutan
         const m3d::Quat q1 = m3d::from_axis_angle({0, 1, 0}, m3d::radians(90.0f));
         const m3d::Quat q2 = m3d::from_axis_angle({1, 0, 0}, m3d::radians(90.0f));
 
@@ -315,6 +330,8 @@ TEST_CASE("Quat: to_mat4", "[quat]")
 
     SECTION("La composicion se cumple con cualquier par de ejes")
     {
+        // Los pares que repiten eje son ciegos a la traspuesta: dos giros sobre el mismo eje
+        // conmutan. Los pares con ejes distintos la ven
         for (const m3d::Vec3 &axis_a : axes)
         {
             for (const m3d::Vec3 &axis_b : axes)
@@ -330,6 +347,8 @@ TEST_CASE("Quat: to_mat4", "[quat]")
 
     SECTION("La matriz hace lo mismo que rotate, con direcciones y con puntos")
     {
+        // Ve la traspuesta, salvo cuando el vector esta sobre el eje de giro: ahi ni la
+        // rotacion ni su inversa lo mueven
         for (const m3d::Vec3 &axis : axes)
         {
             for (const m3d::f32 angle : angles)
@@ -351,6 +370,7 @@ TEST_CASE("Quat: to_mat4", "[quat]")
 
     SECTION("Un giro sobre un eje coordenado coincide con rotate_x, rotate_y y rotate_z")
     {
+        // Ve la traspuesta: ningun angulo de la lista es 0 ni 180 grados
         for (const m3d::f32 angle : angles)
         {
             CAPTURE(angle);
@@ -362,6 +382,7 @@ TEST_CASE("Quat: to_mat4", "[quat]")
 
     SECTION("El conjugado da la matriz traspuesta")
     {
+        // Ciega a la traspuesta: el error traspone los dos lados de la igualdad a la vez
         for (const m3d::Vec3 &axis : axes)
         {
             for (const m3d::f32 angle : angles)

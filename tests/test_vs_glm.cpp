@@ -277,6 +277,8 @@ TEST_CASE("GLM: comparacion to_mat4", "[vs_glm]")
         m3d::normalize(m3d::Vec3{-2, 1, 0.5f}),
     };
 
+    // 0 y 180 grados son ciegos a una to_mat4 traspuesta: la matriz de esos giros es igual a
+    // su traspuesta. Estan en la lista, pero no son los unicos
     const m3d::f32 angles[] = {0.0f, m3d::radians(30.0f), m3d::radians(90.0f), m3d::radians(-45.0f),
                                m3d::radians(120.0f), m3d::radians(180.0f), m3d::radians(200.0f),
                                m3d::radians(270.0f)};
