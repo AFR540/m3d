@@ -1,6 +1,7 @@
 #pragma once
 #include "core.hpp"
 #include "vec3.hpp"
+#include "mat4.hpp"
 #include <cassert>
 #include <cmath>
 
@@ -124,6 +125,16 @@ namespace m3d
         const Vec3 cross_uv = cross(u, v);
 
         return v + 2 * q.w * cross_uv + 2 * cross(u, cross_uv);
+    }
+
+    constexpr Mat4 to_mat4(const Quat &q)
+    {
+        // rotate assert will detect unnormalized quat in debug mode
+        return {
+            {rotate(q, {1, 0, 0}), 0},
+            {rotate(q, {0, 1, 0}), 0},
+            {rotate(q, {0, 0, 1}), 0},
+            {0, 0, 0, 1}};
     }
 
     constexpr bool nearly_equal(const Quat &a, const Quat &b, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)

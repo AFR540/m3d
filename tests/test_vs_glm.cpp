@@ -266,3 +266,34 @@ TEST_CASE("GLM: comparacion rotate", "[vs_glm]")
         }
     }
 }
+
+TEST_CASE("GLM: comparacion to_mat4", "[vs_glm]")
+{
+    const m3d::Vec3 axes[] = {
+        {1, 0, 0},
+        {0, 1, 0},
+        {0, 0, 1},
+        m3d::normalize(m3d::Vec3{1, 2, 3}),
+        m3d::normalize(m3d::Vec3{-2, 1, 0.5f}),
+    };
+
+    const m3d::f32 angles[] = {0.0f, m3d::radians(30.0f), m3d::radians(90.0f), m3d::radians(-45.0f),
+                               m3d::radians(120.0f), m3d::radians(180.0f), m3d::radians(200.0f),
+                               m3d::radians(270.0f)};
+
+    for (const m3d::Vec3 &axis : axes)
+    {
+        for (const m3d::f32 angle : angles)
+        {
+            // El mismo quaternion para los dos, pasado a GLM por nombre de componente:
+            // asi este test solo depende de to_mat4
+            const m3d::Quat q = m3d::from_axis_angle(axis, angle);
+
+            const m3d::Mat4 m_m3d = m3d::to_mat4(q);
+            const m3d::Mat4 m_glm = to_m3d(glm::mat4_cast(to_glm(q)));
+
+            CAPTURE(axis.x, axis.y, axis.z, angle);
+            REQUIRE(nearly_equal(m_m3d, m_glm));
+        }
+    }
+}

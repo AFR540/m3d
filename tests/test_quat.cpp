@@ -1,4 +1,5 @@
 #include <catch2/catch_test_macros.hpp>
+#include <m3d/mat4.hpp>
 #include <m3d/quat.hpp>
 
 namespace
@@ -270,6 +271,105 @@ TEST_CASE("Quat: rotate", "[quat]")
                     CAPTURE(axis.x, axis.y, axis.z, angle, v.x, v.y, v.z);
                     REQUIRE(m3d::nearly_equal(m3d::length(m3d::rotate(q, v)), m3d::length(v)));
                 }
+            }
+        }
+    }
+}
+
+TEST_CASE("Quat: to_mat4", "[quat]")
+{
+    const m3d::Vec3 axes[] = {
+        {1, 0, 0},
+        {0, 1, 0},
+        {0, 0, 1},
+        m3d::normalize(m3d::Vec3{1, 2, 3}),
+        m3d::normalize(m3d::Vec3{-2, 1, 0.5f}),
+    };
+
+    const m3d::f32 angles[] = {m3d::radians(30.0f), m3d::radians(90.0f), m3d::radians(-45.0f),
+                               m3d::radians(120.0f), m3d::radians(200.0f), m3d::radians(270.0f)};
+
+    const m3d::Vec3 vectors[] = {
+        {1, 0, 0},
+        {0, 0, 1},
+        {1, 2, 3},
+        {-0.5f, 4, 0.25f},
+    };
+
+    SECTION("La identidad da la matriz identidad")
+    {
+        REQUIRE(nearly_equal(m3d::to_mat4(m3d::Quat{}), m3d::identity()));
+
+        // to_mat4 es constexpr: se puede evaluar en compilacion
+        STATIC_REQUIRE(nearly_equal(m3d::to_mat4(m3d::Quat{}), m3d::identity()));
+    }
+
+    SECTION("Composicion del manual: to_mat4(q1 * q2) == to_mat4(q1) * to_mat4(q2)")
+    {
+        const m3d::Quat q1 = m3d::from_axis_angle({0, 1, 0}, m3d::radians(90.0f));
+        const m3d::Quat q2 = m3d::from_axis_angle({1, 0, 0}, m3d::radians(90.0f));
+
+        REQUIRE(nearly_equal(m3d::to_mat4(q1 * q2), m3d::to_mat4(q1) * m3d::to_mat4(q2)));
+        REQUIRE(nearly_equal(m3d::to_mat4(q2 * q1), m3d::to_mat4(q2) * m3d::to_mat4(q1)));
+    }
+
+    SECTION("La composicion se cumple con cualquier par de ejes")
+    {
+        for (const m3d::Vec3 &axis_a : axes)
+        {
+            for (const m3d::Vec3 &axis_b : axes)
+            {
+                const m3d::Quat a = m3d::from_axis_angle(axis_a, m3d::radians(70.0f));
+                const m3d::Quat b = m3d::from_axis_angle(axis_b, m3d::radians(-110.0f));
+
+                CAPTURE(axis_a.x, axis_a.y, axis_a.z, axis_b.x, axis_b.y, axis_b.z);
+                REQUIRE(nearly_equal(m3d::to_mat4(a * b), m3d::to_mat4(a) * m3d::to_mat4(b)));
+            }
+        }
+    }
+
+    SECTION("La matriz hace lo mismo que rotate, con direcciones y con puntos")
+    {
+        for (const m3d::Vec3 &axis : axes)
+        {
+            for (const m3d::f32 angle : angles)
+            {
+                const m3d::Quat q = m3d::from_axis_angle(axis, angle);
+                const m3d::Mat4 m = m3d::to_mat4(q);
+
+                for (const m3d::Vec3 &v : vectors)
+                {
+                    const m3d::Vec3 rotated = m3d::rotate(q, v);
+
+                    CAPTURE(axis.x, axis.y, axis.z, angle, v.x, v.y, v.z);
+                    REQUIRE(nearly_equal(m * m3d::Vec4{v, 0.0f}, m3d::Vec4{rotated, 0.0f}));
+                    REQUIRE(nearly_equal(m * m3d::Vec4{v, 1.0f}, m3d::Vec4{rotated, 1.0f}));
+                }
+            }
+        }
+    }
+
+    SECTION("Un giro sobre un eje coordenado coincide con rotate_x, rotate_y y rotate_z")
+    {
+        for (const m3d::f32 angle : angles)
+        {
+            CAPTURE(angle);
+            REQUIRE(nearly_equal(m3d::to_mat4(m3d::from_axis_angle({1, 0, 0}, angle)), m3d::rotate_x(angle)));
+            REQUIRE(nearly_equal(m3d::to_mat4(m3d::from_axis_angle({0, 1, 0}, angle)), m3d::rotate_y(angle)));
+            REQUIRE(nearly_equal(m3d::to_mat4(m3d::from_axis_angle({0, 0, 1}, angle)), m3d::rotate_z(angle)));
+        }
+    }
+
+    SECTION("El conjugado da la matriz traspuesta")
+    {
+        for (const m3d::Vec3 &axis : axes)
+        {
+            for (const m3d::f32 angle : angles)
+            {
+                const m3d::Quat q = m3d::from_axis_angle(axis, angle);
+
+                CAPTURE(axis.x, axis.y, axis.z, angle);
+                REQUIRE(nearly_equal(m3d::to_mat4(m3d::conjugate(q)), m3d::transpose(m3d::to_mat4(q))));
             }
         }
     }
