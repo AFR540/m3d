@@ -68,7 +68,7 @@ namespace m3d
         {
             assert(scalar != 0.0f); // Prevent division by zero
             // Dividing by a scalar is equivalent to multiplying by its reciprocal
-            // One division and three multiplications are generally faster than three divisions.
+            // One division and two multiplications are generally faster than two divisions.
             // It has to be tested with nearly_equal because x *=(1.0f / scalar) might not be exactly equal to x /= scalar due to floating-point precision issues.
             f32 invScalar = 1.0f / scalar;
             x *= invScalar;
