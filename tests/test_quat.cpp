@@ -105,6 +105,83 @@ TEST_CASE("Quat: dot y division por escalar", "[quat]")
     REQUIRE(nearly_equal(q, m3d::Quat{1, 2, 3, 4}));
 }
 
+// Quat es un cuaternion general, como en GLM (decision del 12 nov 2026): suma, resta, negacion y
+// producto por escalar son publicos. Los datos llevan las cuatro componentes distintas para que
+// un cruce de componentes (x con w, por ejemplo) no pase en verde.
+TEST_CASE("Quat: suma, resta, negacion y producto por escalar", "[quat]")
+{
+    SECTION("Valores contra papel: los operadores libres operan componente a componente")
+    {
+        STATIC_REQUIRE(nearly_equal(m3d::Quat{1, 2, 3, 4} + m3d::Quat{5, 6, 7, 8}, m3d::Quat{6, 8, 10, 12}));
+        // La resta no es conmutativa: con a - b escrito como b - a saldria {-4, -5, -6, -7}
+        STATIC_REQUIRE(nearly_equal(m3d::Quat{5, 7, 9, 11} - m3d::Quat{1, 2, 3, 4}, m3d::Quat{4, 5, 6, 7}));
+        // Signos alternos para que un "-" unario que olvide alguna componente se note
+        STATIC_REQUIRE(nearly_equal(-m3d::Quat{1, -2, 3, -4}, m3d::Quat{-1, 2, -3, 4}));
+        STATIC_REQUIRE(nearly_equal(m3d::Quat{1, 2, 3, 4} * 2.0f, m3d::Quat{2, 4, 6, 8}));
+    }
+
+    SECTION("El escalar conmuta: q * s == s * q, tambien con un literal int")
+    {
+        constexpr m3d::Quat q{1, 2, 3, 4};
+        STATIC_REQUIRE(nearly_equal(q * 3.0f, 3.0f * q));
+        // Compila y da lo mismo con un int: la pregunta de por que no acaba en Hamilton es tuya
+        STATIC_REQUIRE(nearly_equal(2 * q, m3d::Quat{2, 4, 6, 8}));
+    }
+
+    SECTION("Los compuestos modifican el objeto y devuelven una referencia a el")
+    {
+        m3d::Quat q{1, 2, 3, 4};
+        q += m3d::Quat{1, 1, 1, 1};
+        REQUIRE(nearly_equal(q, m3d::Quat{2, 3, 4, 5}));
+        q -= m3d::Quat{2, 2, 2, 2};
+        REQUIRE(nearly_equal(q, m3d::Quat{0, 1, 2, 3}));
+        // Encadenar solo funciona si *= devuelve Quat&: con Quat por valor, el segundo *= actuaria
+        // sobre una copia temporal y q se quedaria multiplicado solo por 3
+        (q *= 3.0f) *= 2.0f;
+        REQUIRE(nearly_equal(q, m3d::Quat{0, 6, 12, 18}));
+    }
+
+    SECTION("Los dos operator* son coherentes: escalar s == Hamilton por el cuaternion real (0,0,0,s)")
+    {
+        // Un real s es el cuaternion con parte vectorial nula, y el producto de Hamilton por el
+        // escala las cuatro componentes. Ata el operator* nuevo al que ya existia
+        constexpr m3d::Quat q{1, 2, 3, 4};
+        STATIC_REQUIRE(nearly_equal(q * 2.5f, q * m3d::Quat{0, 0, 0, 2.5f}));
+        STATIC_REQUIRE(nearly_equal(2.5f * q, m3d::Quat{0, 0, 0, 2.5f} * q));
+    }
+
+    SECTION("Hamilton distribuye sobre la suma: (a + b) * c == a * c + b * c")
+    {
+        // Comprueba que + es la suma del algebra de cuaterniones y no otra cosa. Con ejes no
+        // paralelos para que el producto vectorial de Hamilton intervenga
+        constexpr m3d::Quat a{1, 2, 3, 4};
+        constexpr m3d::Quat b{-2, 0.5f, 1, 3};
+        constexpr m3d::Quat c{0.25f, -1, 2, -0.5f};
+        STATIC_REQUIRE(nearly_equal((a + b) * c, a * c + b * c));
+        STATIC_REQUIRE(nearly_equal(c * (a + b), c * a + c * b));
+    }
+
+    SECTION("La suma de dos rotaciones no es una rotacion")
+    {
+        // Documenta por que estos operadores no son operaciones sobre rotaciones: la identidad mas
+        // la identidad da (0,0,0,2), de norma 2. Hay que normalizar para volver a una rotacion
+        constexpr m3d::Quat s = m3d::Quat{} + m3d::Quat{};
+        STATIC_REQUIRE(norm_squared(s) == 4.0f);
+    }
+
+    SECTION("Doble recubrimiento: -q es la misma rotacion que q, pero otro cuaternion")
+    {
+        // Lo que va a usar el camino corto de slerp. Comparar componentes dice que son distintos;
+        // comparar lo que hacen (rotate sobre la base, o to_mat4) dice que son el mismo giro
+        const m3d::Quat q = m3d::from_axis_angle(m3d::normalize(m3d::Vec3{1, 2, 3}), m3d::radians(70.0f));
+        REQUIRE_FALSE(nearly_equal(q, -q));
+        REQUIRE(nearly_equal(m3d::rotate(-q, {1, 0, 0}), m3d::rotate(q, {1, 0, 0})));
+        REQUIRE(nearly_equal(m3d::rotate(-q, {0, 1, 0}), m3d::rotate(q, {0, 1, 0})));
+        REQUIRE(nearly_equal(m3d::rotate(-q, {0, 0, 1}), m3d::rotate(q, {0, 0, 1})));
+        REQUIRE(nearly_equal(m3d::to_mat4(-q), m3d::to_mat4(q)));
+    }
+}
+
 TEST_CASE("Quat: conjugate", "[quat]")
 {
     SECTION("Niega x, y, z y mantiene w")

@@ -51,6 +51,33 @@ namespace m3d
             }
         }
 
+        constexpr Quat &operator+=(const Quat &other)
+        {
+            x += other.x;
+            y += other.y;
+            z += other.z;
+            w += other.w;
+            return *this;
+        }
+
+        constexpr Quat &operator-=(const Quat &other)
+        {
+            x -= other.x;
+            y -= other.y;
+            z -= other.z;
+            w -= other.w;
+            return *this;
+        }
+
+        constexpr Quat &operator*=(f32 scalar)
+        {
+            x *= scalar;
+            y *= scalar;
+            z *= scalar;
+            w *= scalar;
+            return *this;
+        }
+
         constexpr Quat &operator/=(f32 scalar)
         {
             assert(scalar != 0.0f); // Prevent division by zero
@@ -66,7 +93,32 @@ namespace m3d
         }
     };
 
-    constexpr Quat operator*(Quat a, Quat b)
+    constexpr Quat operator+(Quat a, const Quat &b)
+    {
+        return a += b;
+    }
+
+    constexpr Quat operator-(Quat a, const Quat &b)
+    {
+        return a -= b;
+    }
+
+    constexpr Quat operator-(Quat a)
+    {
+        return a *= -1.0f;
+    }
+
+    constexpr Quat operator*(Quat a, const f32 &b)
+    {
+        return a *= b;
+    }
+
+    constexpr Quat operator*(const f32 &b, Quat a)
+    {
+        return a *= b;
+    }
+
+    constexpr Quat operator*(const Quat &a, const Quat &b)
     {
         const Vec3 a3 = Vec3{a.x, a.y, a.z};
         const Vec3 b3 = Vec3{b.x, b.y, b.z};
