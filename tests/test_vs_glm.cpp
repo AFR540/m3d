@@ -6,6 +6,7 @@
 #include <m3d/vec4.hpp>
 #include <m3d/mat4.hpp>
 #include <m3d/quat.hpp>
+#include <m3d/interpolate.hpp>
 
 namespace
 {
@@ -296,6 +297,62 @@ TEST_CASE("GLM: comparacion to_mat4", "[vs_glm]")
 
             CAPTURE(axis.x, axis.y, axis.z, angle);
             REQUIRE(nearly_equal(m_m3d, m_glm));
+        }
+    }
+}
+
+TEST_CASE("GLM: comparacion slerp", "[vs_glm]")
+{
+    // glm::slerp de tres argumentos coge el camino corto, como el nuestro. glm::mix NO lo coge:
+    // compararse con mix daria fallos en los pares con dot < 0 aunque slerp estuviera bien
+    const m3d::Vec3 axes[] = {
+        {0, 1, 0},
+        m3d::normalize(m3d::Vec3{1, 2, 3}),
+        m3d::normalize(m3d::Vec3{-2, 1, 0.5f}),
+    };
+
+    // 200 y 270 grados dan w < 0: emparejados con los demas producen dot < 0
+    const m3d::f32 angles[] = {0.0f, m3d::radians(30.0f), m3d::radians(90.0f),
+                               m3d::radians(-45.0f), m3d::radians(200.0f), m3d::radians(270.0f)};
+
+    const m3d::f32 ts[] = {0.0f, 0.25f, 0.37f, 0.5f, 0.75f, 1.0f};
+
+    for (const m3d::Vec3 &axis0 : axes)
+    {
+        for (const m3d::f32 angle0 : angles)
+        {
+            for (const m3d::Vec3 &axis1 : axes)
+            {
+                for (const m3d::f32 angle1 : angles)
+                {
+                    // Los mismos cuaterniones para los dos, pasados a GLM por nombre de componente:
+                    // asi este test solo depende de slerp
+                    const m3d::Quat q0 = m3d::from_axis_angle(axis0, angle0);
+                    const m3d::Quat q1 = m3d::from_axis_angle(axis1, angle1);
+
+                    // Con dot ~ 0 las dos rotaciones estan a 180 grados: los dos caminos miden lo
+                    // mismo y el que se coge depende del signo del redondeo del dot. GLM suma los
+                    // cuatro productos en otro orden que m3d, asi que ahi pueden ir cada uno por
+                    // un lado sin que ninguno este mal (p. ej. 90 y 270 grados sobre el mismo eje)
+                    if (m3d::absolute(m3d::dot(q0, q1)) < 1e-5f)
+                    {
+                        continue;
+                    }
+
+                    for (const m3d::f32 t : ts)
+                    {
+                        const m3d::Quat s_m3d = m3d::slerp(q0, q1, t);
+                        const m3d::Quat s_glm = to_m3d(glm::slerp(to_glm(q0), to_glm(q1), t));
+
+                        CAPTURE(q0.x, q0.y, q0.z, q0.w);
+                        CAPTURE(q1.x, q1.y, q1.z, q1.w);
+                        CAPTURE(t);
+                        CAPTURE(s_m3d.x, s_m3d.y, s_m3d.z, s_m3d.w);
+                        CAPTURE(s_glm.x, s_glm.y, s_glm.z, s_glm.w);
+                        REQUIRE(nearly_equal(s_m3d, s_glm));
+                    }
+                }
+            }
         }
     }
 }
