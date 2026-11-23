@@ -1,6 +1,5 @@
 #pragma once
 #include "geometry.hpp"
-#include "vec3.hpp"
 #include <algorithm>
 #include <cassert>
 #include <limits>
@@ -40,5 +39,5 @@ namespace m3d
         }
 
         return t_enter <= t_exit && t_exit >= 0;
-    };
+    }
 }
