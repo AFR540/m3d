@@ -67,11 +67,11 @@ TEST_CASE("Rayo-AABB: rayo que apunta en sentido contrario", "[intersect]")
     REQUIRE_FALSE(m3d::intersect_ray_aabb(r, kBox, t_enter, t_exit));
 }
 
-// Caso 4, rayo paralelo al eje X (d.y = d.z = 0). Protege el uso de 1/0:
-// en float IEEE, 1.0f / 0.0f no es un error sino +inf, y el slab de un eje
-// paralelo debe salir (-inf, +inf) si el origen esta entre sus planos, o
-// vacio si esta fuera. No hay que tratar el 0 con un if aparte para que
-// estos dos casos funcionen.
+// Caso 4, rayo paralelo al eje X (d.y = d.z = 0). Protege el tratamiento
+// de d[i] == 0: la funcion no divide en ese eje (asi no puede aparecer
+// 0/0 = NaN), sino que mira si el origen esta entre los dos planos del
+// slab. Si esta entre ellos, ese eje no limita el intervalo (4a); si esta
+// fuera, el rayo no toca nunca la caja (4b).
 TEST_CASE("Rayo-AABB: rayo paralelo a un eje", "[intersect]")
 {
     m3d::f32 t_enter{0.0f};
@@ -227,4 +227,25 @@ TEST_CASE("Rayo-esfera: rayo que no toca", "[intersect][sphere]")
     m3d::f32 t_exit{0.0f};
 
     REQUIRE_FALSE(m3d::intersect_ray_sphere(r, kSphere, t_enter, t_exit));
+}
+
+// Caso 6, la trampa de precision: esfera lejana (a 10000 unidades) y
+// pequeña (r = 1), rayo por el centro. Exacto: b = -10000, C = 10^8 - 1,
+// disc = 1 -> t = 9999 y 10001. En float, 10^8 - 1 no cabe (7 cifras
+// significativas, separacion de 8 entre floats cerca de 10^8) y se
+// redondea a 10^8: con disc = b*b - C sale 0 y el rayo pareceria tangente
+// en t = 10000. Protege la decision de usar el discriminante estable,
+// r^2 - |m - b*d|^2, que no eleva al cuadrado el 10000 antes de restar.
+TEST_CASE("Rayo-esfera: esfera lejana y pequeña (precision del discriminante)", "[intersect][sphere]")
+{
+    const m3d::Sphere s{m3d::Vec3{10000.0f, 0.0f, 0.0f}, 1.0f};
+    const m3d::Ray r{m3d::Vec3{0.0f, 0.0f, 0.0f}, kX};
+    m3d::f32 t_enter{0.0f};
+    m3d::f32 t_exit{0.0f};
+
+    REQUIRE(m3d::intersect_ray_sphere(r, s, t_enter, t_exit));
+    // 9999 y 10000 difieren un 1e-4 relativo, mas que la tolerancia de 1e-5
+    // de nearly_equal: el test si distingue "tangente" de "dos cortes".
+    REQUIRE(m3d::nearly_equal(t_enter, 9999.0f));
+    REQUIRE(m3d::nearly_equal(t_exit, 10001.0f));
 }

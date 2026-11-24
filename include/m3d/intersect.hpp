@@ -53,8 +53,9 @@ namespace m3d
 
         const Vec3 m = r.o - s.c;
         const f32 b = dot(m, r.d);
-        const f32 c = dot(m, m) - power(s.r, 2);
-        const f32 discriminant = power(b, 2) - c;
+        const Vec3 v = m - b * r.d;
+        const f32 discriminant = power(s.r, 2) - dot(v, v);
+
         if (discriminant < 0)
         {
             return false;
