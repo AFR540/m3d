@@ -21,4 +21,12 @@ namespace m3d
         constexpr AABB(Vec3 minimum, Vec3 maximum) : min(minimum), max(maximum) {}
     };
 
+    struct Sphere
+    {
+        Vec3 c{};
+        f32 r{};
+
+        constexpr Sphere() = default;
+        constexpr Sphere(Vec3 center, f32 radious) : c(center), r(radious) {}
+    };
 }

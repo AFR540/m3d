@@ -1,7 +1,9 @@
 #pragma once
 #include "geometry.hpp"
+#include "core.hpp"
 #include <algorithm>
 #include <cassert>
+#include <cmath>
 #include <limits>
 
 namespace m3d
@@ -39,5 +41,30 @@ namespace m3d
         }
 
         return t_enter <= t_exit && t_exit >= 0;
+    }
+
+    inline bool intersect_ray_sphere(const Ray &r, const Sphere &s, f32 &t_enter, f32 &t_exit)
+    {
+        assert(nearly_equal(length_squared(r.d), 1.0f));
+        assert(s.r >= 0);
+
+        t_enter = -std::numeric_limits<f32>::infinity();
+        t_exit = std::numeric_limits<f32>::infinity();
+
+        const Vec3 m = r.o - s.c;
+        const f32 b = dot(m, r.d);
+        const f32 c = dot(m, m) - power(s.r, 2);
+        const f32 discriminant = power(b, 2) - c;
+        if (discriminant < 0)
+        {
+            return false;
+        }
+
+        const f32 discriminant_sqrt = std::sqrt(discriminant);
+
+        t_enter = -b - discriminant_sqrt;
+        t_exit = -b + discriminant_sqrt;
+
+        return t_exit >= 0;
     }
 }

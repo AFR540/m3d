@@ -135,3 +135,96 @@ TEST_CASE("Rayo-AABB: origen sobre el plano de un slab, direccion paralela", "[i
         REQUIRE(m3d::nearly_equal(t_exit, 3.0f));
     }
 }
+
+// ---------------------------------------------------------------------------
+// Tests de intersect_ray_sphere.
+//
+// Contrato que se comprueba (decisiones de diseño del 24 nov 2026):
+//   bool intersect_ray_sphere(const Ray& r, const Sphere& s, f32& t_enter, f32& t_exit)
+//   - Misma firma que intersect_ray_aabb, por coherencia.
+//   - t_enter y t_exit son las dos raices "en bruto": t = -b -/+ sqrt(disc).
+//   - Devuelve true si el RAYO toca la esfera: discriminante >= 0 y t_exit >= 0.
+//   - La tangente cuenta (discriminante 0 -> t_enter == t_exit).
+//   - r.d normalizada (A = 1) y radio >= 0, comprobados con assert.
+//   - Si devuelve false, los t no tienen valor definido y no se miran.
+//
+// Datos de la prediccion en papel: misma esfera c = (10,0,0), r = 5, y
+// misma direccion d = (1,0,0). Solo cambia el origen. Todo enteros: exacto.
+// ---------------------------------------------------------------------------
+
+namespace
+{
+    constexpr m3d::Sphere kSphere{m3d::Vec3{10.0f, 0.0f, 0.0f}, 5.0f};
+    constexpr m3d::Vec3 kX{1.0f, 0.0f, 0.0f};
+}
+
+// Caso 1, normal. m = (-10,3,0), b = -10, C = 84, disc = 16 -> t = 6 y 14.
+// Protege la formula entera: si falta un termino de C (por ejemplo |m|^2)
+// o el signo de -b, los t no salen 6 y 14.
+TEST_CASE("Rayo-esfera: caso normal, dos t positivos", "[intersect][sphere]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 3.0f, 0.0f}, kX};
+    m3d::f32 t_enter{0.0f};
+    m3d::f32 t_exit{0.0f};
+
+    REQUIRE(m3d::intersect_ray_sphere(r, kSphere, t_enter, t_exit));
+    REQUIRE(m3d::nearly_equal(t_enter, 6.0f));
+    REQUIRE(m3d::nearly_equal(t_exit, 14.0f));
+    // El punto de entrada debe estar sobre la esfera: (6,3,0), a distancia 5 de c.
+    REQUIRE(m3d::nearly_equal(r.o + t_enter * r.d, m3d::Vec3{6.0f, 3.0f, 0.0f}));
+}
+
+// Caso 2, origen dentro (el que pide el manual). m = (-3,0,0), b = -3,
+// C = -16 (negativo: origen dentro), disc = 25 -> t = -2 y 8. Protege la
+// decision de los t en bruto: true con t_enter negativo. Falla si la
+// funcion exige t_enter >= 0, o si se equivoca el signo de C (en papel
+// salio disc = -7 en el primer intento por eso).
+TEST_CASE("Rayo-esfera: origen dentro de la esfera", "[intersect][sphere]")
+{
+    const m3d::Ray r{m3d::Vec3{7.0f, 0.0f, 0.0f}, kX};
+    m3d::f32 t_enter{0.0f};
+    m3d::f32 t_exit{0.0f};
+
+    REQUIRE(m3d::intersect_ray_sphere(r, kSphere, t_enter, t_exit));
+    REQUIRE(m3d::nearly_equal(t_enter, -2.0f));
+    REQUIRE(m3d::nearly_equal(t_exit, 8.0f));
+}
+
+// Caso 3, esfera detras. m = (10,0,0), b = 10, disc = 25 -> t = -15 y -5.
+// La RECTA cruza, pero los dos t son negativos: el rayo no toca. Protege
+// la condicion t_exit >= 0 y el signo de -b (en papel salio 10 +- 5 en
+// el primer intento, que habria dado "toca a 5 y 15").
+TEST_CASE("Rayo-esfera: esfera detras del origen", "[intersect][sphere]")
+{
+    const m3d::Ray r{m3d::Vec3{20.0f, 0.0f, 0.0f}, kX};
+    m3d::f32 t_enter{0.0f};
+    m3d::f32 t_exit{0.0f};
+
+    REQUIRE_FALSE(m3d::intersect_ray_sphere(r, kSphere, t_enter, t_exit));
+}
+
+// Caso 4, tangente. m = (-10,5,0), b = -10, C = 100, disc = 0 -> t = 10.
+// Protege la decision "la tangente cuenta": con disc < 0 -> false (y no
+// <= 0) da true, y los dos t coinciden en el punto de contacto (10,5,0).
+TEST_CASE("Rayo-esfera: rayo tangente", "[intersect][sphere]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 5.0f, 0.0f}, kX};
+    m3d::f32 t_enter{0.0f};
+    m3d::f32 t_exit{0.0f};
+
+    REQUIRE(m3d::intersect_ray_sphere(r, kSphere, t_enter, t_exit));
+    REQUIRE(m3d::nearly_equal(t_enter, 10.0f));
+    REQUIRE(m3d::nearly_equal(t_exit, 10.0f));
+}
+
+// Caso 5, fallo. m = (-10,6,0), b = -10, C = 111, disc = -11.
+// Protege la salida temprana: sin ella, sqrt(-11) es NaN y el resultado
+// dependeria de como se comparen los NaN.
+TEST_CASE("Rayo-esfera: rayo que no toca", "[intersect][sphere]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 6.0f, 0.0f}, kX};
+    m3d::f32 t_enter{0.0f};
+    m3d::f32 t_exit{0.0f};
+
+    REQUIRE_FALSE(m3d::intersect_ray_sphere(r, kSphere, t_enter, t_exit));
+}
