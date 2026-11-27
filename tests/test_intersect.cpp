@@ -249,3 +249,134 @@ TEST_CASE("Rayo-esfera: esfera lejana y pequeña (precision del discriminante)",
     REQUIRE(m3d::nearly_equal(t_enter, 9999.0f));
     REQUIRE(m3d::nearly_equal(t_exit, 10001.0f));
 }
+
+// ---------------------------------------------------------------------------
+// Tests de intersect_ray_plane.
+//
+// Contrato que se comprueba (decisiones de diseño del 27 nov 2026):
+//   bool intersect_ray_plane(const Ray& r, const Plane& p, f32& t)
+//   - Plane guarda normal n y k: el plano son los puntos con dot(n, x) = k.
+//   - t = (k - dot(n, o)) / dot(n, d), en bruto. Devuelve true si el RAYO
+//     toca el plano: t >= 0 (la recta puede cortar detras y no contar).
+//   - Dos caras: cuenta llegar por delante (dot(n,d) < 0) y por detras
+//     (dot(n,d) > 0). Quien quiera una sola cara mira el signo de dot(n,d).
+//   - Rayo paralelo (dot(n,d) ~ 0, con margen): no se divide. Origen fuera
+//     del plano -> false; origen sobre el plano (rayo contenido) -> true
+//     con t = 0, el primer punto del rayo que esta en el plano.
+//   - r.d y n normalizadas, comprobado con assert.
+//   - Si devuelve false, t no tiene valor definido y no se mira.
+//
+// Datos de la prediccion en papel (hecha antes de escribir codigo): plano
+// y = 2, n = (0,1,0), k = 2. Las direcciones (0.6, 0.8, 0) tienen longitud 1.
+// Las letras son las de la prediccion, que se dio desordenada.
+// ---------------------------------------------------------------------------
+
+namespace
+{
+    const m3d::Plane kPlane{m3d::Vec3{0.0f, 1.0f, 0.0f}, 2.0f};
+}
+
+// Caso C, corta por delante. dot(n,d) = -0.8 (va contra la normal: llega
+// por la cara delantera). t = (2 - 6) / (-0.8) = 5, punto (3,2,0).
+// Protege la formula y sus dos signos: si se pierde uno, t sale -5 y la
+// funcion diria que no toca.
+TEST_CASE("Rayo-plano: corta por la cara delantera", "[intersect][plane]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 6.0f, 0.0f}, m3d::Vec3{0.6f, -0.8f, 0.0f}};
+    m3d::f32 t{0.0f};
+
+    REQUIRE(m3d::intersect_ray_plane(r, kPlane, t));
+    REQUIRE(m3d::nearly_equal(t, 5.0f));
+    REQUIRE(m3d::nearly_equal(r.o + t * r.d, m3d::Vec3{3.0f, 2.0f, 0.0f}));
+}
+
+// Caso D, corta por la cara trasera. dot(n,d) = +0.8, t = 2 / 0.8 = 2.5,
+// punto (1.5,2,0). Protege la decision "dos caras": falla si la funcion
+// descarta dot(n,d) > 0 (backface culling dentro de la interseccion).
+TEST_CASE("Rayo-plano: corta por la cara trasera (dos caras)", "[intersect][plane]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 0.0f, 0.0f}, m3d::Vec3{0.6f, 0.8f, 0.0f}};
+    m3d::f32 t{0.0f};
+
+    REQUIRE(m3d::intersect_ray_plane(r, kPlane, t));
+    REQUIRE(m3d::nearly_equal(t, 2.5f));
+    REQUIRE(m3d::nearly_equal(r.o + t * r.d, m3d::Vec3{1.5f, 2.0f, 0.0f}));
+}
+
+// Caso A, el plano queda detras. t = (2 - 6) / 0.8 = -5: la RECTA corta
+// en (-3,2,0), pero detras del origen. Protege la condicion t >= 0, el
+// error de recta frente a rayo del 23 y el 24 nov. Falla si la funcion
+// solo mira que dot(n,d) no sea 0.
+TEST_CASE("Rayo-plano: plano detras del origen", "[intersect][plane]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 6.0f, 0.0f}, m3d::Vec3{0.6f, 0.8f, 0.0f}};
+    m3d::f32 t{0.0f};
+
+    REQUIRE_FALSE(m3d::intersect_ray_plane(r, kPlane, t));
+}
+
+// Caso E, paralelo por fuera (el test "rayo paralelo al plano" del manual).
+// dot(n,d) = 0 y el origen esta 3 por encima: sin el if, la division da
+// (-3) / 0 = -inf. Protege que el caso paralelo se trate aparte y de false.
+TEST_CASE("Rayo-plano: rayo paralelo fuera del plano", "[intersect][plane]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 5.0f, 0.0f}, m3d::Vec3{1.0f, 0.0f, 0.0f}};
+    m3d::f32 t{0.0f};
+
+    REQUIRE_FALSE(m3d::intersect_ray_plane(r, kPlane, t));
+}
+
+// Caso B, la trampa del dia: rayo contenido en el plano. dot(n,d) = 0 y
+// dot(n,o) = k: infinitos t valen y sin el if sale 0 / 0 = NaN. Protege
+// la decision "true con t = 0": el origen ya esta en el plano. Tambien
+// comprueba que t no se queda en NaN ni en inf (o + t*d seria basura).
+TEST_CASE("Rayo-plano: rayo contenido en el plano", "[intersect][plane]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 2.0f, 0.0f}, m3d::Vec3{1.0f, 0.0f, 0.0f}};
+    m3d::f32 t{-1.0f}; // valor de partida distinto de 0: el test exige que la funcion lo escriba
+
+    REQUIRE(m3d::intersect_ray_plane(r, kPlane, t));
+    REQUIRE(t == 0.0f);
+}
+
+// Extra, fuera de la prediccion en papel: rayo CASI paralelo. Es el caso E
+// inclinado un pelin hacia abajo, dot(n,d) = -1e-6. El choque es real:
+// t = (2 - 5) / (-1e-6) = 3 000 000. Protege la decision de que el margen
+// del caso paralelo sea muy pequeño (1e-15): con un margen tipico como
+// 1e-5, este rayo se trataria como paralelo y daria false, perdiendo un
+// choque que existe. La d se queda normalizada en float: 1 + 1e-12 redondea a 1.
+TEST_CASE("Rayo-plano: rayo casi paralelo, choque real muy lejos", "[intersect][plane]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 5.0f, 0.0f}, m3d::Vec3{1.0f, -1e-6f, 0.0f}};
+    m3d::f32 t{0.0f};
+
+    REQUIRE(m3d::intersect_ray_plane(r, kPlane, t));
+    REQUIRE(m3d::nearly_equal(t, 3.0e6f));
+}
+
+// Margen del caso contenido: rayo paralelo con el origen 1e-6 por encima
+// del plano (y = 2.000001). Como n esta normalizada, dot(n,o) - k es la
+// distancia del origen al plano en unidades del mundo: 1e-6 es ruido de
+// redondeo, del orden de la separacion entre floats cerca de 2. Protege
+// la decision "con margen tambien" en dot(n,o) == k (27 nov): con una
+// comparacion exacta, o con un margen por debajo de la precision del
+// float, este rayo pegado al plano saldria como "no toca".
+TEST_CASE("Rayo-plano: paralelo a 1e-6 del plano cuenta como contenido", "[intersect][plane]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 2.000001f, 0.0f}, m3d::Vec3{1.0f, 0.0f, 0.0f}};
+    m3d::f32 t{-1.0f};
+
+    REQUIRE(m3d::intersect_ray_plane(r, kPlane, t));
+    REQUIRE(t == 0.0f);
+}
+
+// Contrapartida: el margen no puede ser tan grande que se coma un caso
+// claro. Paralelo a 0.001 del plano: esta fuera y nunca lo toca. Protege
+// que el margen sea pequeño: falla si se usa, por ejemplo, 1e-2.
+TEST_CASE("Rayo-plano: paralelo a 0.001 del plano no lo toca", "[intersect][plane]")
+{
+    const m3d::Ray r{m3d::Vec3{0.0f, 2.001f, 0.0f}, m3d::Vec3{1.0f, 0.0f, 0.0f}};
+    m3d::f32 t{0.0f};
+
+    REQUIRE_FALSE(m3d::intersect_ray_plane(r, kPlane, t));
+}

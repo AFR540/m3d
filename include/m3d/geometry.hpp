@@ -29,4 +29,14 @@ namespace m3d
         constexpr Sphere() = default;
         constexpr Sphere(Vec3 center, f32 radious) : c(center), r(radious) {}
     };
+
+    struct Plane
+    {
+        Vec3 n{}; // normal
+        f32 k{};  // dot(n,q), q es un punto del plano
+
+        constexpr Plane() = default;
+        constexpr Plane(Vec3 normal, Vec3 point) : n(normal), k(dot(normal, point)) {}
+        constexpr Plane(Vec3 normal, f32 k_parameter) : n(normal), k(k_parameter) {}
+    };
 }

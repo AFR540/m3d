@@ -68,4 +68,22 @@ namespace m3d
 
         return t_exit >= 0;
     }
+
+    constexpr bool intersect_ray_plane(const Ray &r, const Plane &p, f32 &t)
+    {
+        assert(nearly_equal(length_squared(r.d), 1.0f));
+        assert(nearly_equal(length_squared(p.n), 1.0f));
+
+        const f32 n_d = dot(p.n, r.d);
+        const f32 n_o = dot(p.n, r.o);
+
+        if (nearly_equal(n_d, 0.0f, 1.0e-5f, 1.0e-15f))
+        {
+            t = 0.0f;
+            return nearly_equal(n_o, p.k);
+        }
+
+        t = (p.k - n_o) / n_d;
+        return t >= 0.0f;
+    }
 }
