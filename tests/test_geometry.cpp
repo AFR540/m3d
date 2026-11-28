@@ -70,3 +70,16 @@ TEST_CASE("AABB-punto: F, fuera por un solo eje, lado min", "[geometry]")
 {
     REQUIRE_FALSE(m3d::aabb_contains_point(kBox, m3d::Vec3{1.0f, 1.0f, -2.5f}));
 }
+
+// constexpr de verdad. La funcion esta marcada constexpr y recorre los ejes
+// con Vec3::operator[] const; esa sobrecarga tiene que ser constexpr para que
+// la llamada se pueda evaluar en COMPILACION. STATIC_REQUIRE es un
+// static_assert envuelto por Catch2: si deja de ser evaluable en compilacion,
+// el fallo es un ERROR DE COMPILACION (no un test rojo), y si compila, cuenta
+// como asercion en el informe. Se usan A (dentro) y D (fuera) para cubrir los
+// dos valores de retorno.
+TEST_CASE("AABB-punto: evaluable en tiempo de compilacion", "[geometry]")
+{
+    STATIC_REQUIRE(m3d::aabb_contains_point(kBox, m3d::Vec3{1.0f, 0.5f, 1.5f}));
+    STATIC_REQUIRE_FALSE(m3d::aabb_contains_point(kBox, m3d::Vec3{1.0f, 1.0f, 2.5f}));
+}

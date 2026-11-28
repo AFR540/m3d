@@ -30,7 +30,7 @@ namespace m3d
                 return x; // This should never happen
             }
         }
-        const f32 &operator[](int i) const
+        constexpr const f32 &operator[](int i) const
         {
             assert(i >= 0 && i < 3);
             switch (i)

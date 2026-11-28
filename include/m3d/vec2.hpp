@@ -14,7 +14,7 @@ namespace m3d
         constexpr Vec2(f32 a, f32 b) : x(a), y(b) {}
         explicit constexpr Vec2(f32 s) : x(s), y(s) {}
 
-        f32 &operator[](int i)
+        constexpr f32 &operator[](int i)
         {
             assert(i >= 0 && i < 2);
             switch (i)
@@ -28,7 +28,7 @@ namespace m3d
                 return x; // This should never happen
             }
         }
-        const f32 &operator[](int i) const
+        constexpr const f32 &operator[](int i) const
         {
             assert(i >= 0 && i < 2);
             switch (i)

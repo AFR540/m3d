@@ -16,7 +16,7 @@ namespace m3d
         explicit constexpr Vec4(f32 s) : x(s), y(s), z(s), w(s) {}
         constexpr Vec4(const Vec3 &v, f32 w_) : x(v.x), y(v.y), z(v.z), w(w_) {}
 
-        f32 &operator[](int i)
+        constexpr f32 &operator[](int i)
         {
             assert(i >= 0 && i < 4);
             switch (i)
@@ -34,7 +34,7 @@ namespace m3d
                 return x; // This should never happen
             }
         }
-        const f32 &operator[](int i) const
+        constexpr const f32 &operator[](int i) const
         {
             assert(i >= 0 && i < 4);
             switch (i)
