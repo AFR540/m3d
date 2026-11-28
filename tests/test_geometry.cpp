@@ -83,3 +83,84 @@ TEST_CASE("AABB-punto: evaluable en tiempo de compilacion", "[geometry]")
     STATIC_REQUIRE(m3d::aabb_contains_point(kBox, m3d::Vec3{1.0f, 0.5f, 1.5f}));
     STATIC_REQUIRE_FALSE(m3d::aabb_contains_point(kBox, m3d::Vec3{1.0f, 1.0f, 2.5f}));
 }
+
+// ---------------------------------------------------------------------------
+// Tests de aabb_overlap.
+//
+// Contrato que se comprueba (decisiones de diseño del 28 nov 2026):
+//   bool aabb_overlap(const AABB& a, const AABB& b)
+//   - Rozar cuenta: compartir solo una cara, una arista o una esquina es
+//     solapar. Por eje: separados si a.max < b.min || b.max < a.min (con <
+//     estricto); se solapan si no estan separados.
+//   - Basta UN eje separado para que no se solapen; para solapar hacen falta
+//     los tres.
+//   - Es SIMETRICA: overlap(a, b) == overlap(b, a). Por eso cada caso se
+//     comprueba en los dos ordenes. Una condicion que solo mirara "el min de b
+//     cae dentro de a" pasaria con un orden y fallaria con el otro.
+//
+// La caja A es siempre kBox = [0,2]^3; B cambia en cada caso (1 a 5 de la
+// prediccion en papel).
+// ---------------------------------------------------------------------------
+
+// Caso 1, solape parcial: B = [1,3]^3. Cada caja tiene una esquina dentro de
+// la otra. Protege el caso base: true en los tres ejes da true.
+TEST_CASE("AABB-AABB: 1, solape parcial", "[geometry]")
+{
+    const m3d::AABB b{m3d::Vec3{1.0f, 1.0f, 1.0f}, m3d::Vec3{3.0f, 3.0f, 3.0f}};
+    REQUIRE(m3d::aabb_overlap(kBox, b));
+    REQUIRE(m3d::aabb_overlap(b, kBox));
+}
+
+// Caso 2, una dentro de otra: B = [0.5,1.5]^3, entera dentro de A. Ningun
+// extremo de A cae dentro de B, asi que una condicion a medias, que solo
+// buscara "el min del primer argumento dentro del segundo", daria false con
+// el orden (kBox, b) y true con (b, kBox). Comprobar los dos ordenes la caza.
+TEST_CASE("AABB-AABB: 2, una caja contenida en la otra", "[geometry]")
+{
+    const m3d::AABB b{m3d::Vec3{0.5f, 0.5f, 0.5f}, m3d::Vec3{1.5f, 1.5f, 1.5f}};
+    REQUIRE(m3d::aabb_overlap(kBox, b));
+    REQUIRE(m3d::aabb_overlap(b, kBox));
+}
+
+// Caso 3, comparten solo una cara: B = [2,4]x[0,2]x[0,2]. En x, a.max == b.min
+// (= 2). Protege "rozar cuenta" en el eje x: falla si la separacion se
+// escribe con <= en vez de <.
+TEST_CASE("AABB-AABB: 3, comparten solo una cara", "[geometry]")
+{
+    const m3d::AABB b{m3d::Vec3{2.0f, 0.0f, 0.0f}, m3d::Vec3{4.0f, 2.0f, 2.0f}};
+    REQUIRE(m3d::aabb_overlap(kBox, b));
+    REQUIRE(m3d::aabb_overlap(b, kBox));
+}
+
+// Caso 4, comparten solo una esquina: B = [2,4]^3, el unico punto comun es
+// (2, 2, 2). Los TRES ejes estan justo en el limite a la vez. Protege que
+// "rozar cuenta" se aplique en cada eje y no solo en uno.
+TEST_CASE("AABB-AABB: 4, comparten solo una esquina", "[geometry]")
+{
+    const m3d::AABB b{m3d::Vec3{2.0f, 2.0f, 2.0f}, m3d::Vec3{4.0f, 4.0f, 4.0f}};
+    REQUIRE(m3d::aabb_overlap(kBox, b));
+    REQUIRE(m3d::aabb_overlap(b, kBox));
+}
+
+// Caso 5, separadas por un solo eje: B = [1,3]x[1,3]x[2.5,4]. En x e y se
+// solapan, pero en z hay hueco (A acaba en 2, B empieza en 2.5). Protege
+// "basta un eje separado": falla si los ejes se combinan con || (solapa si
+// ALGUN eje solapa) en vez de &&. Como el eje separado es z, el ultimo,
+// tambien detecta un bucle que no llegue a mirarlo.
+TEST_CASE("AABB-AABB: 5, separadas solo en z", "[geometry]")
+{
+    const m3d::AABB b{m3d::Vec3{1.0f, 1.0f, 2.5f}, m3d::Vec3{3.0f, 3.0f, 4.0f}};
+    REQUIRE_FALSE(m3d::aabb_overlap(kBox, b));
+    REQUIRE_FALSE(m3d::aabb_overlap(b, kBox));
+}
+
+// constexpr de verdad, igual que en aabb_contains_point: si aabb_overlap deja
+// de poder evaluarse en compilacion, esto es un error de compilacion. Casos 2
+// (true) y 5 (false).
+TEST_CASE("AABB-AABB: evaluable en tiempo de compilacion", "[geometry]")
+{
+    constexpr m3d::AABB inside{m3d::Vec3{0.5f, 0.5f, 0.5f}, m3d::Vec3{1.5f, 1.5f, 1.5f}};
+    constexpr m3d::AABB apart{m3d::Vec3{1.0f, 1.0f, 2.5f}, m3d::Vec3{3.0f, 3.0f, 4.0f}};
+    STATIC_REQUIRE(m3d::aabb_overlap(kBox, inside));
+    STATIC_REQUIRE_FALSE(m3d::aabb_overlap(kBox, apart));
+}

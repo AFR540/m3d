@@ -37,6 +37,22 @@ namespace m3d
         return true;
     }
 
+    constexpr bool aabb_overlap(const AABB &a, const AABB &b)
+    {
+        assert(a.min.x <= a.max.x && a.min.y <= a.max.y && a.min.z <= a.max.z);
+        assert(b.min.x <= b.max.x && b.min.y <= b.max.y && b.min.z <= b.max.z);
+
+        for (int i{0}; i < 3; i++)
+        {
+            if (a.max[i] < b.min[i] || b.max[i] < a.min[i])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     struct Sphere
     {
         Vec3 c{};
