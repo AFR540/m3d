@@ -1,4 +1,5 @@
 #pragma once
+#include <cassert>
 #include "vec3.hpp"
 
 namespace m3d
@@ -21,13 +22,28 @@ namespace m3d
         constexpr AABB(Vec3 minimum, Vec3 maximum) : min(minimum), max(maximum) {}
     };
 
+    constexpr bool aabb_contains_point(const AABB &box, const Vec3 &point)
+    {
+        assert(box.min.x <= box.max.x && box.min.y <= box.max.y && box.min.z <= box.max.z);
+
+        for (int i{0}; i < 3; i++)
+        {
+            if (point[i] < box.min[i] || point[i] > box.max[i])
+            {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
     struct Sphere
     {
         Vec3 c{};
         f32 r{};
 
         constexpr Sphere() = default;
-        constexpr Sphere(Vec3 center, f32 radious) : c(center), r(radious) {}
+        constexpr Sphere(Vec3 center, f32 radius) : c(center), r(radius) {}
     };
 
     struct Plane

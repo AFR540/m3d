@@ -14,7 +14,7 @@ namespace m3d
         constexpr Vec3(f32 a, f32 b, f32 c) : x(a), y(b), z(c) {}
         explicit constexpr Vec3(f32 s) : x(s), y(s), z(s) {}
 
-        f32 &operator[](int i)
+        constexpr f32 &operator[](int i)
         {
             assert(i >= 0 && i < 3);
             switch (i)

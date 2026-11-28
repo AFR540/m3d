@@ -29,6 +29,7 @@ add_executable(m3d_test
     test_quat.cpp
     test_interpolate.cpp
     test_intersect.cpp
+    test_geometry.cpp
     test_vs_glm.cpp)
 target_link_libraries(m3d_test PRIVATE m3d Catch2::Catch2WithMain glm::glm)
 target_compile_definitions(m3d_test PRIVATE GLM_FORCE_DEPTH_ZERO_TO_ONE)
@@ -42,6 +43,7 @@ add_test(NAME test_mat4 COMMAND m3d_test "[mat4]")
 add_test(NAME test_quat COMMAND m3d_test "[quat]")
 add_test(NAME test_interpolate COMMAND m3d_test "[interpolate]")
 add_test(NAME test_intersect COMMAND m3d_test "[intersect]")
+add_test(NAME test_geometry COMMAND m3d_test "[geometry]")
 add_test(NAME test_vs_glm COMMAND m3d_test "[vs_glm]")
 
 if(MSVC)
