@@ -164,3 +164,128 @@ TEST_CASE("AABB-AABB: evaluable en tiempo de compilacion", "[geometry]")
     STATIC_REQUIRE(m3d::aabb_overlap(kBox, inside));
     STATIC_REQUIRE_FALSE(m3d::aabb_overlap(kBox, apart));
 }
+
+// Tests de closest_point_on_segment.
+//
+// Contrato que se comprueba (decisiones de diseño del 29 nov 2026):
+//   Vec3 closest_point_on_segment(const Vec3& point, const Segment& segment, f32& t)
+//   - t = dot(p - a, d) / dot(d, d), con d = b - a SIN normalizar, de modo que
+//     t es una fraccion del segmento (sin unidades): 0 en a, 1 en b.
+//   - t se recorta a [0,1]: es un SEGMENTO, no una recta.
+//   - t devuelta = t RECORTADA, de modo que siempre a + t*d == punto devuelto.
+//   - a == b (segmento degenerado) es un caso legitimo, no un error: devuelve
+//     a y t = 0, sin dividir 0/0 (que daria NaN y el recorte no lo arreglaria).
+//
+// Segmento comun: a = (0,0,0), b = (4,0,0), y los cinco puntos de la
+// prediccion en papel P1..P5, hecha ANTES de ejecutar. Todos los valores
+// esperados (t = 0, 0.625, 0.75, 1; coordenadas 2.5, 3, 4) son exactos en
+// float (fracciones con denominador potencia de 2), por eso se compara con ==.
+
+namespace
+{
+    constexpr m3d::Segment kSeg{m3d::Vec3{0.0f, 0.0f, 0.0f}, m3d::Vec3{4.0f, 0.0f, 0.0f}};
+}
+
+// P1: p coincide con el extremo b. t sin recortar ya es 1 exacto. Protege el
+// borde superior del intervalo: el recorte no debe tocar t = 1 ni el punto.
+TEST_CASE("Punto-segmento: P1, p es exactamente el extremo b", "[geometry]")
+{
+    m3d::f32 t{-1.0f};
+    const m3d::Vec3 q = m3d::closest_point_on_segment(m3d::Vec3{4.0f, 0.0f, 0.0f}, kSeg, t);
+    REQUIRE(t == 1.0f);
+    REQUIRE(q == m3d::Vec3{4.0f, 0.0f, 0.0f});
+}
+
+// P2: p se proyecta DESPUES de b (t sin recortar = 1.5). Protege el recorte
+// por arriba: sin el, el resultado seria (6,0,0), que esta en la recta pero
+// fuera del segmento. Comprueba tambien que t devuelta es la recortada (1),
+// no la original (1.5).
+TEST_CASE("Punto-segmento: P2, proyeccion despues de b se recorta a b", "[geometry]")
+{
+    m3d::f32 t{-1.0f};
+    const m3d::Vec3 q = m3d::closest_point_on_segment(m3d::Vec3{6.0f, 1.0f, 0.0f}, kSeg, t);
+    REQUIRE(t == 1.0f);
+    REQUIRE(q == m3d::Vec3{4.0f, 0.0f, 0.0f});
+}
+
+// P3: p fuera de la recta, con y y z distintos de 0, que se proyecta en medio
+// (t = 10/16 = 5/8). Es el caso general: protege la formula de t (dividir
+// entre dot(d,d), no entre |d| ni nada) y que el punto se construya como
+// a + t*d. Si se usara p en vez de d (t*p) saldria (1.5625, -0.625, 1.25),
+// el error de la prediccion en papel.
+TEST_CASE("Punto-segmento: P3, proyeccion en medio desde fuera de la recta", "[geometry]")
+{
+    m3d::f32 t{-1.0f};
+    const m3d::Vec3 q = m3d::closest_point_on_segment(m3d::Vec3{2.5f, -1.0f, 2.0f}, kSeg, t);
+    REQUIRE(t == 0.625f);
+    REQUIRE(q == m3d::Vec3{2.5f, 0.0f, 0.0f});
+}
+
+// P4: p se proyecta ANTES de a (t sin recortar = -0.5). Protege el recorte
+// por abajo, el simetrico de P2: sin el, saldria (-2,0,0). t devuelta = 0.
+TEST_CASE("Punto-segmento: P4, proyeccion antes de a se recorta a a", "[geometry]")
+{
+    m3d::f32 t{-1.0f};
+    const m3d::Vec3 q = m3d::closest_point_on_segment(m3d::Vec3{-2.0f, 0.0f, 5.0f}, kSeg, t);
+    REQUIRE(t == 0.0f);
+    REQUIRE(q == m3d::Vec3{0.0f, 0.0f, 0.0f});
+}
+
+// P5: p esta SOBRE el segmento, en su interior. El punto mas cercano es el
+// propio p (distancia 0). Protege que un punto ya en el segmento se devuelva
+// tal cual, sin desplazarlo.
+TEST_CASE("Punto-segmento: P5, p sobre el segmento se devuelve tal cual", "[geometry]")
+{
+    m3d::f32 t{-1.0f};
+    const m3d::Vec3 q = m3d::closest_point_on_segment(m3d::Vec3{3.0f, 0.0f, 0.0f}, kSeg, t);
+    REQUIRE(t == 0.75f);
+    REQUIRE(q == m3d::Vec3{3.0f, 0.0f, 0.0f});
+}
+
+// LA TRAMPA: a == b, segmento de longitud 0. dot(d,d) = 0 y la formula daria
+// 0/0 = NaN. Protege la rama especial: debe devolver a (el "segmento" es un
+// punto, asi que es el mas cercano a cualquier p) y t = 0. Se usa un p
+// cualquiera, lejos y fuera de los ejes, para que no haya casualidades.
+// t != t es la forma portable de detectar NaN: NaN es lo unico distinto de si
+// mismo.
+TEST_CASE("Punto-segmento: a == b devuelve a con t = 0, sin NaN", "[geometry]")
+{
+    const m3d::Segment degenerate{m3d::Vec3{1.0f, 1.0f, 1.0f}, m3d::Vec3{1.0f, 1.0f, 1.0f}};
+    m3d::f32 t{-1.0f};
+    const m3d::Vec3 q = m3d::closest_point_on_segment(m3d::Vec3{5.0f, 0.0f, 0.0f}, degenerate, t);
+    REQUIRE_FALSE(t != t);
+    REQUIRE(t == 0.0f);
+    REQUIRE(q == m3d::Vec3{1.0f, 1.0f, 1.0f});
+}
+
+// Invariante de la decision D2 (t devuelta = t recortada): para los cinco
+// puntos, t queda en [0,1] y a + t*d reconstruye exactamente el punto
+// devuelto. Si la funcion devolviera la t original, P2 y P4 romperian esto.
+TEST_CASE("Punto-segmento: t en [0,1] y a + t*d == punto devuelto", "[geometry]")
+{
+    const m3d::Vec3 points[] = {
+        {4.0f, 0.0f, 0.0f}, {6.0f, 1.0f, 0.0f}, {2.5f, -1.0f, 2.0f},
+        {-2.0f, 0.0f, 5.0f}, {3.0f, 0.0f, 0.0f}};
+    for (const m3d::Vec3 &p : points)
+    {
+        m3d::f32 t{-1.0f};
+        const m3d::Vec3 q = m3d::closest_point_on_segment(p, kSeg, t);
+        REQUIRE(t >= 0.0f);
+        REQUIRE(t <= 1.0f);
+        REQUIRE(kSeg.a + t * kSeg.d == q);
+    }
+}
+
+// constexpr de verdad: si closest_point_on_segment deja de poder evaluarse en
+// compilacion, esto es un error de COMPILACION, no un test rojo. Como la
+// funcion escribe t por referencia, se envuelve en una lambda constexpr que
+// declara su propia t. Casos P3 (en medio) y P2 (recortado).
+TEST_CASE("Punto-segmento: evaluable en tiempo de compilacion", "[geometry]")
+{
+    constexpr auto closest = [](m3d::Vec3 p) {
+        m3d::f32 t{};
+        return m3d::closest_point_on_segment(p, kSeg, t);
+    };
+    STATIC_REQUIRE(closest(m3d::Vec3{2.5f, -1.0f, 2.0f}) == m3d::Vec3{2.5f, 0.0f, 0.0f});
+    STATIC_REQUIRE(closest(m3d::Vec3{6.0f, 1.0f, 0.0f}) == m3d::Vec3{4.0f, 0.0f, 0.0f});
+}

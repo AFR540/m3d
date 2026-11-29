@@ -13,6 +13,41 @@ namespace m3d
         constexpr Ray(Vec3 origin, Vec3 D) : o(origin), d(D) {}
     };
 
+    struct Segment
+    {
+        Vec3 a{};
+        Vec3 b{};
+        Vec3 d{};
+
+        constexpr Segment() = default;
+        constexpr Segment(const Vec3 &p1, const Vec3 &p2) : a(p1), b(p2), d(p2 - p1) {}
+    };
+
+    constexpr Vec3 closest_point_on_segment(const Vec3 &point, const Segment &segment, f32 &t)
+    {
+        const f32 dot_d = dot(segment.d, segment.d);
+        if (dot_d == 0.0f)
+        {
+            t = 0.0f;
+            return segment.a;
+        }
+
+        t = dot(point - segment.a, segment.d) / dot_d;
+
+        if (t < 0.0f)
+        {
+            t = 0.0f;
+            return segment.a;
+        }
+        else if (t > 1.0f)
+        {
+            t = 1.0f;
+            return segment.b;
+        }
+
+        return segment.a + t * segment.d;
+    }
+
     struct AABB
     {
         Vec3 min{};
