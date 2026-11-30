@@ -382,3 +382,47 @@ TEST_CASE("Interpolate: nlerp", "[interpolate]")
         }
     }
 }
+
+TEST_CASE("Interpolate: lerp de Vec2, Vec3 y Vec4", "[interpolate]")
+{
+    // Anadidos el 30 nov 2026 para dibujar las aristas de examples/ascii_cube (decision del alumno).
+    // Los mismos casos que el lerp de Quat: extremos, punto medio y t = 0.25, que pesa tres veces
+    // mas el primero y detecta (1-t) y t intercambiados (con t = 0.5 pasaria en verde igualmente)
+
+    SECTION("Vec2: la arista A = (2,1), B = (10,5) del papel")
+    {
+        constexpr m3d::Vec2 a{2, 1};
+        constexpr m3d::Vec2 b{10, 5};
+
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.0f), a));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 1.0f), b));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.5f), m3d::Vec2{6, 3}));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.25f), m3d::Vec2{4, 2}));
+
+        // Fuera de [0, 1] extrapola, no recorta: sigue la misma recta mas alla de los extremos
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 1.5f), m3d::Vec2{14, 7}));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, -0.5f), m3d::Vec2{-2, -1}));
+    }
+
+    SECTION("Vec3")
+    {
+        constexpr m3d::Vec3 a{1, 2, 3};
+        constexpr m3d::Vec3 b{5, -6, 7};
+
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.0f), a));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 1.0f), b));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.5f), m3d::Vec3{3, -2, 5}));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.25f), m3d::Vec3{2, 0, 4}));
+    }
+
+    SECTION("Vec4: los mismos datos que el lerp de Quat, asi los resultados se pueden cotejar")
+    {
+        constexpr m3d::Vec4 a{1, 2, 3, 4};
+        constexpr m3d::Vec4 b{5, -6, 7, -8};
+
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.0f), a));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 1.0f), b));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.5f), m3d::Vec4{3, -2, 5, -2}));
+        STATIC_REQUIRE(nearly_equal(m3d::lerp(a, b, 0.25f), m3d::Vec4{2, 0, 4, 1}));
+    }
+}

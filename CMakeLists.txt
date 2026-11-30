@@ -14,4 +14,9 @@ if(M3D_BUILD_TESTS)
     add_subdirectory(tests)
 endif()
 
+option(M3D_BUILD_EXAMPLES "Build m3d examples" ON)
+if(M3D_BUILD_EXAMPLES)
+    add_subdirectory(examples)
+endif()
+
 add_subdirectory(bench)

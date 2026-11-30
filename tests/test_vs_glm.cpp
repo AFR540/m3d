@@ -2,6 +2,7 @@
 #include <glm/glm.hpp>
 #include <glm/gtc/matrix_transform.hpp>
 #include <glm/gtc/quaternion.hpp>
+#include <m3d/vec2.hpp>
 #include <m3d/vec3.hpp>
 #include <m3d/vec4.hpp>
 #include <m3d/mat4.hpp>
@@ -648,6 +649,44 @@ TEST_CASE("GLM: comparacion MVP (projection * view * model)", "[vs_glm]")
             const m3d::Vec3 ndc{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
             const m3d::Vec3 ndc_glm{clip_glm.x / clip_glm.w, clip_glm.y / clip_glm.w, clip_glm.z / clip_glm.w};
             REQUIRE(nearly_equal(ndc, ndc_glm));
+        }
+    }
+}
+
+TEST_CASE("GLM: comparacion lerp de Vec2, Vec3 y Vec4 (glm::mix)", "[vs_glm]")
+{
+    // glm::mix es el lerp de GLM. Tampoco recorta t: con t fuera de [0, 1] los dos extrapolan,
+    // asi que esos valores entran en la lista. 0.37 es un t sin decimales "redondos"
+    const m3d::f32 ts[] = {0.0f, 0.25f, 0.37f, 0.5f, 1.0f, -0.5f, 1.5f};
+
+    struct Pair
+    {
+        m3d::Vec4 a, b;
+    };
+
+    // Para Vec2 y Vec3 se usan las primeras componentes de cada par
+    const Pair pairs[] = {
+        {{2, 1, 0, 0}, {10, 5, 0, 0}}, // la arista A-B del papel
+        {{1, 2, 3, 4}, {5, -6, 7, -8}},
+        {{-0.5f, 10, 0, 2}, {3, 3, -4, 0.25f}},
+    };
+
+    for (const Pair &p : pairs)
+    {
+        for (const m3d::f32 t : ts)
+        {
+            CAPTURE(p.a.x, p.a.y, p.a.z, p.a.w, p.b.x, p.b.y, p.b.z, p.b.w, t);
+
+            const m3d::Vec2 a2{p.a.x, p.a.y};
+            const m3d::Vec2 b2{p.b.x, p.b.y};
+            const glm::vec2 mix2 = glm::mix(glm::vec2{a2.x, a2.y}, glm::vec2{b2.x, b2.y}, t);
+            REQUIRE(nearly_equal(m3d::lerp(a2, b2, t), m3d::Vec2{mix2.x, mix2.y}));
+
+            const m3d::Vec3 a3{p.a.x, p.a.y, p.a.z};
+            const m3d::Vec3 b3{p.b.x, p.b.y, p.b.z};
+            REQUIRE(nearly_equal(m3d::lerp(a3, b3, t), to_m3d(glm::mix(to_glm(a3), to_glm(b3), t))));
+
+            REQUIRE(nearly_equal(m3d::lerp(p.a, p.b, t), to_m3d(glm::mix(to_glm(p.a), to_glm(p.b), t))));
         }
     }
 }
