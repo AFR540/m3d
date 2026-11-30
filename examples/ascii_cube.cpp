@@ -3,12 +3,23 @@
 #include <string>
 #include <cmath>
 
+#include <m3d/vec2.hpp>
 #include <m3d/vec3.hpp>
 #include <m3d/vec4.hpp>
 #include <m3d/mat4.hpp>
+#include <m3d/interpolate.hpp>
 
 constexpr int W{80};
 constexpr int H{40};
+
+struct AB
+{
+    int a{};
+    int b{};
+
+    constexpr AB() = default;
+    constexpr AB(int n1, int n2) : a(n1), b(n2) {}
+};
 
 int main()
 {
@@ -24,6 +35,10 @@ int main()
          {1.0f, -1.0f, 1.0f},
          {1.0f, 1.0f, -1.0f},
          {1.0f, 1.0f, 1.0f}}};
+
+    std::array<AB, 12> aristas{};
+
+    std::array<m3d::Vec2, 8> pantalla{};
 
     const m3d::Mat4 model{m3d::rotate_y(m3d::radians(30)) * m3d::rotate_x(m3d::radians(20))};
     const m3d::Mat4 view{m3d::look_at({0.0f, 0.0f, 5.0f}, {}, {0.0f, 1.0f, 0.0f})};
@@ -45,10 +60,54 @@ int main()
         const int col = static_cast<int>(std::round((W - 1) * ((ndc_x + 1) / 2)));
         const int row = static_cast<int>(std::round((H - 1) * ((-ndc_y + 1) / 2)));
 
-        // std::cout << "Vertice (" << vertices[i].x << ", " << vertices[i].y << ", " << vertices[i].z << ") -> columna " << col << ", fila " << row << "\n";
+        // fuera del rango no se pintan
         if (0 <= row && row < H && 0 <= col && col < W)
         {
-            buffer[row][col] = '#';
+            pantalla[i] = {static_cast<float>(row), static_cast<float>(col)};
+        }
+    }
+
+    int k{0};
+    for (std::size_t i = 0; i < vertices.size(); ++i)
+    {
+        for (std::size_t j = i + 1; j < vertices.size(); ++j)
+        {
+            int count{0};
+            if (vertices[i].x != vertices[j].x)
+                count++;
+            if (vertices[i].y != vertices[j].y)
+                count++;
+            if (vertices[i].z != vertices[j].z)
+                count++;
+            if (count == 1)
+            {
+                aristas[k] = {static_cast<int>(i), static_cast<int>(j)};
+                ++k;
+            }
+        }
+    }
+
+    for (std::size_t i{0}; i < aristas.size(); i++)
+    {
+        const m3d::Vec2 p0 = pantalla[aristas[i].a];
+        const m3d::Vec2 p1 = pantalla[aristas[i].b];
+        const int n = std::max(std::abs(p1.x - p0.x), std::abs(p1.y - p0.y));
+        if (n == 0)
+        {
+            continue;
+        }
+        for (int j = 0; j <= n; ++j)
+        {
+            const float t = j / static_cast<float>(n);
+            const m3d::Vec2 p = m3d::lerp(p0, p1, t);
+
+            const int row = std::round(p.x);
+            const int col = std::round(p.y);
+
+            if (0 <= row && row < H && 0 <= col && col < W)
+            {
+                buffer[row][col] = '#';
+            }
         }
     }
 
