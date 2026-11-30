@@ -356,3 +356,298 @@ TEST_CASE("GLM: comparacion slerp", "[vs_glm]")
         }
     }
 }
+
+// ---------------------------------------------------------------------------
+// Hito H04: operaciones de Mat4 y producto MVP contra GLM.
+// Que se compara y las predicciones en papel son del alumno (30 nov 2026). Las referencias
+// de GLM se construyen con la identidad, glm::mat4{1.0f}, salvo donde se dice lo contrario
+// ---------------------------------------------------------------------------
+
+namespace
+{
+    // Matrices generales, sin simetrias ni ceros que ayuden: con ellas, confundir filas con
+    // columnas o a * b con b * a cambia el resultado. Las dos primeras son la M y la N de
+    // test_mat4.cpp. Las tres son invertibles: determinantes -10, -56 y 31.234375
+    constexpr m3d::Mat4 kGeneral[] = {
+        {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}},
+        {{2, 1, 0, 4}, {0, -1, 2, 0}, {1, 0, 1, -2}, {0, 3, 1, 1}},
+        {{0.5f, -2, 3, 1}, {4, 0.25f, -1, 2}, {-3, 1, 2, 0.5f}, {1, 2, -0.75f, 3}},
+    };
+
+    // Una matriz de modelo tipica: escala, despues gira en x, despues en y, y por ultimo
+    // traslada. Con vectores columna se lee de derecha a izquierda
+    inline m3d::Mat4 trs(const m3d::Vec3 &t, m3d::f32 yaw, m3d::f32 pitch, const m3d::Vec3 &s)
+    {
+        return m3d::translate(t) * m3d::rotate_y(yaw) * m3d::rotate_x(pitch) * m3d::scale(s);
+    }
+}
+
+TEST_CASE("GLM: comparacion translate", "[vs_glm]")
+{
+    // Componentes negativas, decimales y nulas. Si la traslacion fuera a la ultima fila en vez
+    // de a la ultima columna, todos los casos menos el primero lo detectarian
+    const m3d::Vec3 offsets[] = {{0, 0, 0}, {1, 2, 3}, {-4.5f, 0.25f, 7}, {0, -2, 0}};
+
+    for (const m3d::Vec3 &t : offsets)
+    {
+        // Con la identidad, m * T y T * m son lo mismo: este test no depende de la prediccion a)
+        const m3d::Mat4 expected = to_m3d(glm::translate(glm::mat4{1.0f}, to_glm(t)));
+
+        CAPTURE(t.x, t.y, t.z);
+        REQUIRE(nearly_equal(m3d::translate(t), expected));
+    }
+}
+
+TEST_CASE("GLM: comparacion scale", "[vs_glm]")
+{
+    // Escala uniforme, no uniforme, una reflexion (componente negativa) y decimales
+    const m3d::Vec3 factors[] = {{1, 1, 1}, {2, 2, 2}, {2, 3, 4}, {-1, 1, 1}, {0.5f, -2, 10}};
+
+    for (const m3d::Vec3 &s : factors)
+    {
+        const m3d::Mat4 expected = to_m3d(glm::scale(glm::mat4{1.0f}, to_glm(s)));
+
+        CAPTURE(s.x, s.y, s.z);
+        REQUIRE(nearly_equal(m3d::scale(s), expected));
+    }
+}
+
+TEST_CASE("GLM: comparacion rotate_x, rotate_y y rotate_z", "[vs_glm]")
+{
+    // GLM no tiene rotate_x: su equivalente es glm::rotate con el eje de coordenadas.
+    // Se guarda un puntero a cada funcion de m3d para recorrer los tres ejes con el mismo bucle
+    struct AxisRotation
+    {
+        const char *name;
+        m3d::Mat4 (*rotate_m3d)(m3d::f32);
+        glm::vec3 axis;
+    };
+
+    const AxisRotation rotations[] = {
+        {"rotate_x", m3d::rotate_x, {1, 0, 0}},
+        {"rotate_y", m3d::rotate_y, {0, 1, 0}},
+        {"rotate_z", m3d::rotate_z, {0, 0, 1}},
+    };
+
+    // Prediccion d): 0 y 180 grados no detectan un signo cambiado en el sin, porque ahi
+    // sin = 0. Estan en la lista, pero no solos. 45 y 75 los propuso el alumno
+    const m3d::f32 angles[] = {0.0f, m3d::radians(30.0f), m3d::radians(45.0f), m3d::radians(75.0f),
+                               m3d::radians(90.0f), m3d::radians(-45.0f), m3d::radians(120.0f),
+                               m3d::radians(180.0f), m3d::radians(200.0f), m3d::radians(270.0f)};
+
+    for (const AxisRotation &r : rotations)
+    {
+        for (const m3d::f32 angle : angles)
+        {
+            const m3d::Mat4 expected = to_m3d(glm::rotate(glm::mat4{1.0f}, angle, r.axis));
+
+            CAPTURE(r.name, angle);
+            REQUIRE(nearly_equal(r.rotate_m3d(angle), expected));
+        }
+    }
+}
+
+TEST_CASE("GLM: glm::translate, glm::rotate y glm::scale multiplican por la derecha", "[vs_glm]")
+{
+    // Prediccion a) del alumno: glm::translate(m, v) devuelve m * T(v), no T(v) * m.
+    // Con m = identidad no se puede distinguir, asi que aqui m es una matriz general.
+    // El REQUIRE_FALSE comprueba que el test distingue los dos ordenes de verdad: si para esta
+    // m diera lo mismo m * T que T * m, el REQUIRE pasaria fuese cual fuese la respuesta.
+    // Importa para el test del MVP de abajo, que construye el modelo de GLM a la manera de
+    // LearnOpenGL: model = glm::translate(model, ...), model = glm::rotate(model, ...)
+    const m3d::Vec3 t{1, 2, 3};
+    const m3d::Vec3 s{2, -1, 0.5f};
+    const m3d::f32 angle = m3d::radians(75.0f);
+
+    for (const m3d::Mat4 &m : kGeneral)
+    {
+        const glm::mat4 m_glm = to_glm(m);
+
+        const m3d::Mat4 T = m3d::translate(t);
+        const m3d::Mat4 translated_glm = to_m3d(glm::translate(m_glm, to_glm(t)));
+        REQUIRE(nearly_equal(translated_glm, m * T));
+        REQUIRE_FALSE(nearly_equal(translated_glm, T * m));
+
+        const m3d::Mat4 R = m3d::rotate_y(angle);
+        const m3d::Mat4 rotated_glm = to_m3d(glm::rotate(m_glm, angle, glm::vec3{0, 1, 0}));
+        REQUIRE(nearly_equal(rotated_glm, m * R));
+        REQUIRE_FALSE(nearly_equal(rotated_glm, R * m));
+
+        const m3d::Mat4 S = m3d::scale(s);
+        const m3d::Mat4 scaled_glm = to_m3d(glm::scale(m_glm, to_glm(s)));
+        REQUIRE(nearly_equal(scaled_glm, m * S));
+        REQUIRE_FALSE(nearly_equal(scaled_glm, S * m));
+    }
+}
+
+TEST_CASE("GLM: comparacion Mat4 * Mat4", "[vs_glm]")
+{
+    // Todos los pares, en los dos ordenes y cada matriz consigo misma. Las entradas se pasan a
+    // GLM tal cual, asi que este test solo depende del producto
+    for (const m3d::Mat4 &a : kGeneral)
+    {
+        for (const m3d::Mat4 &b : kGeneral)
+        {
+            const m3d::Mat4 expected = to_m3d(to_glm(a) * to_glm(b));
+
+            CAPTURE(a.cols[0].x, b.cols[0].x);
+            REQUIRE(nearly_equal(a * b, expected));
+        }
+    }
+}
+
+TEST_CASE("GLM: comparacion Mat4 * Vec4", "[vs_glm]")
+{
+    // Un punto (w = 1), una direccion (w = 0), el origen y una w cualquiera.
+    // Hasta ahora este producto solo se usaba de pasada en el test de perspective
+    const m3d::Vec4 vectors[] = {{1, 2, 3, 1}, {-2, 0.5f, 4, 0}, {0, 0, 0, 1}, {3, -1, 2, 2.5f}};
+
+    for (const m3d::Mat4 &m : kGeneral)
+    {
+        for (const m3d::Vec4 &v : vectors)
+        {
+            const m3d::Vec4 expected = to_m3d(to_glm(m) * to_glm(v));
+
+            CAPTURE(m.cols[0].x, v.x, v.y, v.z, v.w);
+            REQUIRE(nearly_equal(m * v, expected));
+        }
+    }
+}
+
+TEST_CASE("GLM: comparacion transpose", "[vs_glm]")
+{
+    // Generales y de modelo: una matriz simetrica no detectaria una transpose que no hace nada
+    const m3d::Mat4 matrices[] = {
+        kGeneral[0], kGeneral[1], kGeneral[2],
+        trs({1, 2, 3}, m3d::radians(30.0f), m3d::radians(75.0f), {2, 1, 0.5f}),
+    };
+
+    for (const m3d::Mat4 &m : matrices)
+    {
+        CAPTURE(m.cols[0].x, m.cols[0].y);
+        REQUIRE(nearly_equal(m3d::transpose(m), to_m3d(glm::transpose(to_glm(m)))));
+    }
+}
+
+TEST_CASE("GLM: comparacion determinant", "[vs_glm]")
+{
+    // Generales, una de modelo (su determinante es el producto de las escalas: 2 * 1 * 0.5),
+    // una reflexion (determinante negativo) y una singular, con dos columnas iguales
+    const m3d::Mat4 matrices[] = {
+        kGeneral[0], kGeneral[1], kGeneral[2],
+        trs({1, 2, 3}, m3d::radians(30.0f), m3d::radians(75.0f), {2, 1, 0.5f}),
+        m3d::scale({-1, 1, 1}),
+        {{1, 2, 3, 4}, {1, 2, 3, 4}, {0, 1, 0, 2}, {5, 0, 1, 1}},
+    };
+
+    for (const m3d::Mat4 &m : matrices)
+    {
+        const m3d::f32 det_m3d = m3d::determinant(m);
+        const m3d::f32 det_glm = glm::determinant(to_glm(m));
+
+        CAPTURE(det_m3d, det_glm);
+        REQUIRE(m3d::nearly_equal(det_m3d, det_glm));
+    }
+}
+
+TEST_CASE("GLM: comparacion inverse", "[vs_glm]")
+{
+    // M * inverse(M) == I ya esta en test_mat4.cpp (prediccion f): ese prueba la propiedad
+    // matematica y este, que los numeros son los de la referencia.
+    // Las de modelo tienen escalas grandes y pequenas: la inversa de una escala 0.01 tiene
+    // entradas de 100 y una traslacion grande, que es donde la tolerancia se pone a prueba
+    const m3d::Mat4 matrices[] = {
+        kGeneral[0], kGeneral[1], kGeneral[2],
+        trs({1, 2, 3}, m3d::radians(30.0f), m3d::radians(75.0f), {2, 1, 0.5f}),
+        trs({-5, 0.5f, 8}, m3d::radians(200.0f), m3d::radians(-45.0f), {100, 100, 100}),
+        trs({4, -3, 2}, m3d::radians(120.0f), m3d::radians(45.0f), {0.01f, 0.02f, 0.05f}),
+    };
+
+    for (const m3d::Mat4 &m : matrices)
+    {
+        const m3d::Mat4 expected = to_m3d(glm::inverse(to_glm(m)));
+
+        CAPTURE(m.cols[0].x, m.cols[0].y, m3d::determinant(m));
+        REQUIRE(nearly_equal(m3d::inverse(m), expected));
+    }
+}
+
+TEST_CASE("GLM: comparacion MVP (projection * view * model)", "[vs_glm]")
+{
+    // El criterio del hito H04. Cada lado construye la cadena entera con sus propias funciones:
+    // - m3d: model = trs(...), y despues projection * view * model.
+    // - GLM: el model a la manera de LearnOpenGL, partiendo de la identidad y encadenando
+    //   translate, rotate, rotate y scale. Si la prediccion a) es correcta (cada llamada
+    //   multiplica por la derecha), sale T * Ry * Rx * S, la misma matriz que trs.
+    //   Si este test y el de la prediccion a) fallan a la vez, mirar primero ese.
+    // Como dijo el alumno en e): esto prueba que m3d y GLM componen igual, no que el orden
+    // P * V * M sea el correcto. Eso lo da la convencion de vectores columna
+    struct Scene
+    {
+        m3d::Vec3 position;
+        m3d::f32 yaw, pitch;
+        m3d::Vec3 size;
+        m3d::Vec3 eye, center, up;
+        m3d::f32 fov_y, aspect, z_near, z_far;
+    };
+
+    const Scene scenes[] = {
+        // El cubo del ejemplo ascii_cube: en el origen, girado, camara en +z mirandolo
+        {{0, 0, 0}, m3d::radians(30.0f), m3d::radians(20.0f), {1, 1, 1},
+         {0, 0, 5}, {0, 0, 0}, {0, 1, 0},
+         m3d::radians(60.0f), 16.0f / 9.0f, 0.1f, 100.0f},
+        // Todo distinto de cero y sin simetrias: escala no uniforme, camara desplazada
+        {{2, -1, 3}, m3d::radians(75.0f), m3d::radians(-40.0f), {2, 0.5f, 1.5f},
+         {-4, 3, 10}, {1, 0, 2}, {0, 1, 0},
+         m3d::radians(45.0f), 4.0f / 3.0f, 1.0f, 50.0f},
+        // Angulos grandes y una camara que mira al objeto desde arriba y en diagonal
+        {{-3, 2, -6}, m3d::radians(200.0f), m3d::radians(120.0f), {0.5f, 3, 1},
+         {6, 5, 4}, {-3, 2, -6}, {0, 1, 0},
+         m3d::radians(90.0f), 2.0f, 0.5f, 30.0f},
+    };
+
+    // Los 8 vertices de un cubo de lado 2 centrado en el origen, en espacio de modelo
+    const m3d::Vec3 vertices[] = {
+        {-1, -1, -1}, {1, -1, -1}, {1, 1, -1}, {-1, 1, -1},
+        {-1, -1, 1}, {1, -1, 1}, {1, 1, 1}, {-1, 1, 1},
+    };
+
+    for (const Scene &sc : scenes)
+    {
+        const m3d::Mat4 model = trs(sc.position, sc.yaw, sc.pitch, sc.size);
+        const m3d::Mat4 view = m3d::look_at(sc.eye, sc.center, sc.up);
+        const m3d::Mat4 projection = m3d::perspective(sc.fov_y, sc.aspect, sc.z_near, sc.z_far);
+        const m3d::Mat4 mvp = projection * view * model;
+
+        glm::mat4 model_glm{1.0f};
+        model_glm = glm::translate(model_glm, to_glm(sc.position));
+        model_glm = glm::rotate(model_glm, sc.yaw, glm::vec3{0, 1, 0});
+        model_glm = glm::rotate(model_glm, sc.pitch, glm::vec3{1, 0, 0});
+        model_glm = glm::scale(model_glm, to_glm(sc.size));
+        const glm::mat4 view_glm = glm::lookAt(to_glm(sc.eye), to_glm(sc.center), to_glm(sc.up));
+        const glm::mat4 projection_glm = glm::perspective(sc.fov_y, sc.aspect, sc.z_near, sc.z_far);
+        const glm::mat4 mvp_glm = projection_glm * view_glm * model_glm;
+
+        CAPTURE(sc.position.x, sc.position.y, sc.position.z, sc.eye.x, sc.eye.y, sc.eye.z);
+
+        // La pieza del model por separado primero: si falla el MVP, dice si mirar ahi o despues
+        REQUIRE(nearly_equal(model, to_m3d(model_glm)));
+        REQUIRE(nearly_equal(mvp, to_m3d(mvp_glm)));
+
+        // Y el camino de cada vertice, el mismo que seguira ascii_cube: espacio de clip y,
+        // tras dividir por w, NDC. Todos los vertices estan delante de la camara (w > 0)
+        for (const m3d::Vec3 &v : vertices)
+        {
+            const m3d::Vec4 clip = mvp * m3d::Vec4{v, 1.0f};
+            const m3d::Vec4 clip_glm = to_m3d(mvp_glm * glm::vec4{to_glm(v), 1.0f});
+
+            CAPTURE(v.x, v.y, v.z, clip.x, clip.y, clip.z, clip.w);
+            REQUIRE(clip.w > 0.0f);
+            REQUIRE(nearly_equal(clip, clip_glm));
+
+            const m3d::Vec3 ndc{clip.x / clip.w, clip.y / clip.w, clip.z / clip.w};
+            const m3d::Vec3 ndc_glm{clip_glm.x / clip_glm.w, clip_glm.y / clip_glm.w, clip_glm.z / clip_glm.w};
+            REQUIRE(nearly_equal(ndc, ndc_glm));
+        }
+    }
+}
