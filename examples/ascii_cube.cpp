@@ -28,13 +28,24 @@ struct AB
     constexpr AB(int n1, int n2) : a(n1), b(n2) {}
 };
 
-constexpr void vertex_calc(const std::vector<m3d::Vec3> &vertices, std::vector<m3d::Vec2> &pantalla)
+struct ScreenPixel
+{
+    m3d::Vec2 pos{};
+    bool valid{};
+
+    constexpr ScreenPixel() = default;
+    constexpr ScreenPixel(const m3d::Vec2 p) : pos(p), valid(true) {}
+    constexpr ScreenPixel(const m3d::Vec2 p, const bool v) : pos(p), valid(v) {}
+};
+
+void vertex_calc(const std::vector<m3d::Vec3> &vertices, std::vector<ScreenPixel> &pantalla)
 {
     for (std::size_t i = 0; i < vertices.size(); ++i)
     {
         const m3d::Vec4 clip = mvp * m3d::Vec4(vertices[i], 1.0f);
         if (clip.w <= 0)
         {
+            pantalla[i] = {{}, false};
             continue;
         }
 
@@ -44,17 +55,12 @@ constexpr void vertex_calc(const std::vector<m3d::Vec3> &vertices, std::vector<m
         const int col = static_cast<int>(std::round((W - 1) * ((ndc_x + 1) / 2)));
         const int row = static_cast<int>(std::round((H - 1) * ((-ndc_y + 1) / 2)));
 
-        // fuera del rango no se pintan
-        if (0 <= row && row < H && 0 <= col && col < W)
-        {
-            pantalla.push_back({static_cast<float>(row), static_cast<float>(col)});
-        }
+        pantalla[i] = m3d::Vec2{static_cast<float>(row), static_cast<float>(col)};
     }
 }
 
-constexpr void aristas_calc(const std::vector<m3d::Vec3> &vertices, std::vector<AB> &aristas)
+void aristas_calc(const std::vector<m3d::Vec3> &vertices, std::vector<AB> &aristas)
 {
-    // int k{0};
     for (std::size_t i = 0; i < vertices.size(); ++i)
     {
         for (std::size_t j = i + 1; j < vertices.size(); ++j)
@@ -68,32 +74,30 @@ constexpr void aristas_calc(const std::vector<m3d::Vec3> &vertices, std::vector<
                 count++;
             if (count == 1)
             {
-                // aristas[k] = {static_cast<int>(i), static_cast<int>(j)};
-                // ++k;
                 aristas.push_back({static_cast<int>(i), static_cast<int>(j)});
             }
         }
     }
 }
 
-constexpr void paint(const std::vector<AB> &aristas, const std::vector<m3d::Vec2> &pantalla, std::array<std::string, H> &buffer)
+void paint(const std::vector<AB> &aristas, const std::vector<ScreenPixel> &pantalla, std::array<std::string, H> &buffer)
 {
     for (std::size_t i{0}; i < aristas.size(); i++)
     {
-        const m3d::Vec2 p0 = pantalla[aristas[i].a];
-        const m3d::Vec2 p1 = pantalla[aristas[i].b];
-        const int n = std::max(std::abs(p1.x - p0.x), std::abs(p1.y - p0.y));
-        if (n == 0)
-        {
+        if (!pantalla[aristas[i].a].valid || !pantalla[aristas[i].b].valid)
             continue;
-        }
+
+        const m3d::Vec2 p0 = pantalla[aristas[i].a].pos;
+        const m3d::Vec2 p1 = pantalla[aristas[i].b].pos;
+        const int n = static_cast<int>(std::max(std::abs(p1.x - p0.x), std::abs(p1.y - p0.y)));
+
         for (int j = 0; j <= n; ++j)
         {
-            const float t = j / static_cast<float>(n);
+            const float t = n == 0 ? 0.0f : j / static_cast<float>(n);
             const m3d::Vec2 p = m3d::lerp(p0, p1, t);
 
-            const int row = std::round(p.x);
-            const int col = std::round(p.y);
+            const int row = static_cast<int>(std::round(p.x));
+            const int col = static_cast<int>(std::round(p.y));
 
             if (0 <= row && row < H && 0 <= col && col < W)
             {
@@ -117,8 +121,8 @@ int main()
          {1.0f, -1.0f, 1.0f},
          {1.0f, 1.0f, -1.0f},
          {1.0f, 1.0f, 1.0f}}};
+    std::vector<ScreenPixel> pantalla(vertices.size());
     std::vector<AB> aristas{};
-    std::vector<m3d::Vec2> pantalla{};
 
     vertex_calc(vertices, pantalla);
     aristas_calc(vertices, aristas);
