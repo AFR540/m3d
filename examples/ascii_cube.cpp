@@ -2,6 +2,8 @@
 #include <array>
 #include <string>
 #include <cmath>
+#include <algorithm>
+#include <vector>
 
 #include <m3d/vec2.hpp>
 #include <m3d/vec3.hpp>
@@ -12,6 +14,11 @@
 constexpr int W{80};
 constexpr int H{40};
 
+const m3d::Mat4 model{m3d::rotate_y(m3d::radians(30)) * m3d::rotate_x(m3d::radians(20))};
+const m3d::Mat4 view{m3d::look_at({0.0f, 0.0f, 5.0f}, {}, {0.0f, 1.0f, 0.0f})};
+const m3d::Mat4 projection{m3d::perspective(m3d::radians(60), W / (H * 2.0f), 0.1f, 100.0f)};
+const m3d::Mat4 mvp{projection * view * model};
+
 struct AB
 {
     int a{};
@@ -21,31 +28,8 @@ struct AB
     constexpr AB(int n1, int n2) : a(n1), b(n2) {}
 };
 
-int main()
+constexpr void vertex_calc(const std::vector<m3d::Vec3> &vertices, std::vector<m3d::Vec2> &pantalla)
 {
-    std::array<std::string, H> buffer{};
-    buffer.fill(std::string(W, ' '));
-
-    const std::array<m3d::Vec3, 8> vertices{
-        {{-1.0f, -1.0f, -1.0f},
-         {-1.0f, -1.0f, 1.0f},
-         {-1.0f, 1.0f, -1.0f},
-         {-1.0f, 1.0f, 1.0f},
-         {1.0f, -1.0f, -1.0f},
-         {1.0f, -1.0f, 1.0f},
-         {1.0f, 1.0f, -1.0f},
-         {1.0f, 1.0f, 1.0f}}};
-
-    std::array<AB, 12> aristas{};
-
-    std::array<m3d::Vec2, 8> pantalla{};
-
-    const m3d::Mat4 model{m3d::rotate_y(m3d::radians(30)) * m3d::rotate_x(m3d::radians(20))};
-    const m3d::Mat4 view{m3d::look_at({0.0f, 0.0f, 5.0f}, {}, {0.0f, 1.0f, 0.0f})};
-    const m3d::Mat4 projection{m3d::perspective(m3d::radians(60), W / (H * 2.0f), 0.1f, 100.0f)};
-
-    const m3d::Mat4 mvp{projection * view * model};
-
     for (std::size_t i = 0; i < vertices.size(); ++i)
     {
         const m3d::Vec4 clip = mvp * m3d::Vec4(vertices[i], 1.0f);
@@ -63,11 +47,14 @@ int main()
         // fuera del rango no se pintan
         if (0 <= row && row < H && 0 <= col && col < W)
         {
-            pantalla[i] = {static_cast<float>(row), static_cast<float>(col)};
+            pantalla.push_back({static_cast<float>(row), static_cast<float>(col)});
         }
     }
+}
 
-    int k{0};
+constexpr void aristas_calc(const std::vector<m3d::Vec3> &vertices, std::vector<AB> &aristas)
+{
+    // int k{0};
     for (std::size_t i = 0; i < vertices.size(); ++i)
     {
         for (std::size_t j = i + 1; j < vertices.size(); ++j)
@@ -81,12 +68,16 @@ int main()
                 count++;
             if (count == 1)
             {
-                aristas[k] = {static_cast<int>(i), static_cast<int>(j)};
-                ++k;
+                // aristas[k] = {static_cast<int>(i), static_cast<int>(j)};
+                // ++k;
+                aristas.push_back({static_cast<int>(i), static_cast<int>(j)});
             }
         }
     }
+}
 
+constexpr void paint(const std::vector<AB> &aristas, const std::vector<m3d::Vec2> &pantalla, std::array<std::string, H> &buffer)
+{
     for (std::size_t i{0}; i < aristas.size(); i++)
     {
         const m3d::Vec2 p0 = pantalla[aristas[i].a];
@@ -110,6 +101,28 @@ int main()
             }
         }
     }
+}
+
+int main()
+{
+    std::array<std::string, H> buffer{};
+    buffer.fill(std::string(W, ' '));
+
+    const std::vector<m3d::Vec3> vertices{
+        {{-1.0f, -1.0f, -1.0f},
+         {-1.0f, -1.0f, 1.0f},
+         {-1.0f, 1.0f, -1.0f},
+         {-1.0f, 1.0f, 1.0f},
+         {1.0f, -1.0f, -1.0f},
+         {1.0f, -1.0f, 1.0f},
+         {1.0f, 1.0f, -1.0f},
+         {1.0f, 1.0f, 1.0f}}};
+    std::vector<AB> aristas{};
+    std::vector<m3d::Vec2> pantalla{};
+
+    vertex_calc(vertices, pantalla);
+    aristas_calc(vertices, aristas);
+    paint(aristas, pantalla, buffer);
 
     for (const std::string &row : buffer)
     {
