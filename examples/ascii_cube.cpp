@@ -1,9 +1,11 @@
 #include <iostream>
+#include <chrono>
 #include <array>
 #include <string>
 #include <cmath>
 #include <algorithm>
 #include <vector>
+#include <thread>
 
 #include <m3d/vec2.hpp>
 #include <m3d/vec3.hpp>
@@ -14,10 +16,10 @@
 constexpr int W{80};
 constexpr int H{40};
 
-const m3d::Mat4 model{m3d::rotate_y(m3d::radians(30)) * m3d::rotate_x(m3d::radians(20))};
+// const m3d::Mat4 model{m3d::rotate_y(m3d::radians(30)) * m3d::rotate_x(m3d::radians(20))};
 const m3d::Mat4 view{m3d::look_at({0.0f, 0.0f, 5.0f}, {}, {0.0f, 1.0f, 0.0f})};
 const m3d::Mat4 projection{m3d::perspective(m3d::radians(60), W / (H * 2.0f), 0.1f, 100.0f)};
-const m3d::Mat4 mvp{projection * view * model};
+// const m3d::Mat4 mvp{projection * view * model};
 
 struct AB
 {
@@ -38,7 +40,7 @@ struct ScreenPixel
     constexpr ScreenPixel(const m3d::Vec2 p, const bool v) : pos(p), valid(v) {}
 };
 
-void vertex_calc(const std::vector<m3d::Vec3> &vertices, std::vector<ScreenPixel> &pantalla)
+void vertex_calc(const std::vector<m3d::Vec3> &vertices, std::vector<ScreenPixel> &pantalla, const m3d::Mat4 &mvp)
 {
     for (std::size_t i = 0; i < vertices.size(); ++i)
     {
@@ -109,8 +111,8 @@ void paint(const std::vector<AB> &aristas, const std::vector<ScreenPixel> &panta
 
 int main()
 {
-    std::array<std::string, H> buffer{};
-    buffer.fill(std::string(W, ' '));
+    std::cout << "\x1b[2J";
+    m3d::f32 angle_increment = 0.0f;
 
     const std::vector<m3d::Vec3> vertices{
         {{-1.0f, -1.0f, -1.0f},
@@ -123,14 +125,32 @@ int main()
          {1.0f, 1.0f, 1.0f}}};
     std::vector<ScreenPixel> pantalla(vertices.size());
     std::vector<AB> aristas{};
-
-    vertex_calc(vertices, pantalla);
     aristas_calc(vertices, aristas);
-    paint(aristas, pantalla, buffer);
 
-    for (const std::string &row : buffer)
+    while (true)
     {
-        std::cout << row << '\n';
+        const m3d::Mat4 model{m3d::rotate_y(m3d::radians(30.0f + angle_increment)) * m3d::rotate_x(m3d::radians(20.0f))};
+        const m3d::Mat4 mvp{projection * view * model};
+        angle_increment += 4.0f;
+        if (angle_increment >= 360.0f)
+            angle_increment = 0.0f;
+
+        std::array<std::string, H> buffer{};
+        buffer.fill(std::string(W, ' '));
+
+        vertex_calc(vertices, pantalla, mvp);
+        paint(aristas, pantalla, buffer);
+
+        std::string salida = "";
+        for (const std::string &row : buffer)
+        {
+            salida += row;
+            salida += '\n';
+        }
+        std::cout << salida;
+
+        std::cout.flush();
+        std::this_thread::sleep_for(std::chrono::milliseconds(33));
+        std::cout << "\x1b[H";
     }
-    return 0;
 }
