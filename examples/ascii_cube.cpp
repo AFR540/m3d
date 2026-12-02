@@ -112,8 +112,9 @@ void paint(const std::vector<AB> &aristas, const std::vector<ScreenPixel> &panta
 int main()
 {
     std::cout << "\x1b[2J";
-    m3d::f32 angle_increment = 0.0f;
+    std::cout << "\x1b[H";
 
+    m3d::f32 angle_increment = 0.0f;
     const std::vector<m3d::Vec3> vertices{
         {{-1.0f, -1.0f, -1.0f},
          {-1.0f, -1.0f, 1.0f},
@@ -142,10 +143,12 @@ int main()
         paint(aristas, pantalla, buffer);
 
         std::string salida = "";
-        for (const std::string &row : buffer)
+        for (std::size_t i = 0; i < buffer.size(); ++i)
         {
-            salida += row;
-            salida += '\n';
+            salida += buffer[i];
+
+            if (i < buffer.size() - 1)
+                salida += '\n';
         }
         std::cout << salida;
 
