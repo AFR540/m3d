@@ -1,37 +1,101 @@
-[![CI Status](https://github.com/AFR540/m3d/actions/workflows/ci.yml/badge.svg)](https://github.com/AFR540/m3d/actions)
-
 # m3d
 
-Este proyecto consiste en una pequeña biblioteca de matemáticas 3D para gráficos en tiempo real.
+> Biblioteca de matemáticas 3D para gráficos en tiempo real, escrita en C++20 como proyecto de aprendizaje.
 
-## Instalación
+[![CI](https://github.com/AFR540/m3d/actions/workflows/ci.yml/badge.svg)](https://github.com/AFR540/m3d/actions)
+[![Licencia: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-Para configurar el repo una vez clonado, desde la carpeta raíz del proyecto:
+![Cubo en alambre girando, dibujado con caracteres ASCII por examples/ascii_cube.cpp](docs/ascii_cube.gif)
 
-1- cmake -S . -B build
-2- cmake --build build --config Release
+*El cubo de [examples/ascii_cube.cpp](examples/ascii_cube.cpp): modelo, vista y proyección de `m3d`, dibujado en la terminal con caracteres ASCII.*
 
-## Diseño
+---
 
-Las decisiones de diseño de la biblioteca, como por qué `Vec2`, `Vec3` y `Vec4` son tipos independientes y no una plantilla, están en [docs/DESIGN.md](docs/DESIGN.md).
+## Qué es
 
-## Benchmark: `length` frente a `length_squared`
+`m3d` es una biblioteca de matemáticas 3D en C++20, desarrollada como proyecto de aprendizaje personal. No pretende sustituir a GLM.
 
-[bench/bench_vec.cpp](bench/bench_vec.cpp) mide cuánto cuesta la raíz cuadrada de `length` respecto a `length_squared` sobre un millón de `Vec3` aleatorios. El target `bench_vec` no se construye por defecto (`EXCLUDE_FROM_ALL`), así que no entra en la CI. Para ejecutarlo hace falta un build de Release aparte:
+Cubre lo que necesita un renderizador sencillo: vectores, matrices de 3×3 y 4×4, quaternions, interpolación, cámara y proyección, e intersecciones de rayos con cajas, esferas y planos. GLM sirve de referencia: los tests comparan 21 de sus funciones con las de `m3d`.
 
+## Ejemplo de uso
+
+Girar un punto con una matriz y con un quaternion, y lanzar un rayo contra una esfera. El código completo está en [examples/quickstart.cpp](examples/quickstart.cpp), y la CI lo compila en cada push.
+
+```cpp
+#include <m3d/mat4.hpp>
+#include <m3d/quat.hpp>
+#include <m3d/intersect.hpp>
+using namespace m3d;
+
+// Girar (1,0,0) 90 grados sobre Y, con una matriz y con un quaternion: los dos dan (0,0,-1).
+const Vec4 by_matrix = rotate_y(radians(90.0f)) * Vec4{{1.0f, 0.0f, 0.0f}, 1.0f};
+const Vec3 by_quat = rotate(from_axis_angle({0.0f, 1.0f, 0.0f}, radians(90.0f)), {1.0f, 0.0f, 0.0f});
+
+// Un rayo desde el origen hacia -z corta la esfera de radio 1 en z = -5: entra en t = 4 y sale en t = 6.
+const Ray ray{{0.0f, 0.0f, 0.0f}, {0.0f, 0.0f, -1.0f}};
+f32 t_enter{}, t_exit{};
+const bool hit = intersect_ray_sphere(ray, Sphere{{0.0f, 0.0f, -5.0f}, 1.0f}, t_enter, t_exit);
 ```
-cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DM3D_BUILD_TESTS=OFF
-cmake --build build-release --target bench_vec
-./build-release/bench/bench_vec
-```
 
-Medir sin optimizar no tiene sentido: con `CMAKE_BUILD_TYPE` vacío no se aplica ninguna optimización y se mide sobre todo el coste de las llamadas, no el de la raíz.
+## Módulos
 
-**Método.** Los vectores se generan con `std::mt19937` y semilla fija, fuera de la zona cronometrada. Cada función escribe sus resultados en un vector propio, y al final se imprime la suma de los dos: así el resultado es observable y el compilador no puede eliminar los bucles. Cada medición se repite 10 veces y se toma el mínimo.
+Biblioteca *header-only*: todo está en `include/m3d/`, con un tipo escalar `f32` (`float`) y el espacio de nombres `m3d`.
 
-**Condiciones.** Intel Core i7-1065G7, Windows 11, GCC 16.2 (MSYS2 UCRT64), Release (`-O3 -DNDEBUG`), N = 1 000 000.
+| Cabecera | Contenido | Incluye |
+|---|---|---|
+| `core.hpp` | `f32`, `nearly_equal`, `radians`, `degrees`, `absolute`, `power` | — |
+| `vec2.hpp` | `Vec2`: operadores, `dot`, `perp_dot`, `length`, `normalize`, `distance`, `reflect`, `min`, `max` | `core` |
+| `vec3.hpp` | `Vec3`: lo mismo que `Vec2`, con `cross` en lugar de `perp_dot` | `core` |
+| `vec4.hpp` | `Vec4`: lo mismo que `Vec3` salvo `cross`, más `remove_component` (de `Vec4` a `Vec3`) | `core`, `vec3` |
+| `mat3.hpp` | `Mat3`: producto, `identity_3`, `transpose`, `determinant`, `inverse` | `core`, `vec3` |
+| `mat4.hpp` | `Mat4`: producto, `identity`, `transpose`, `determinant`, `inverse`, `translate`, `scale`, `rotate_x/y/z`, `look_at`, `perspective`, `orthographic`, y `cross` de tres `Vec4` (para la inversa) | `core`, `mat3`, `vec4` |
+| `quat.hpp` | `Quat`: producto, `from_axis_angle`, `conjugate`, `inverse`, `normalize`, `rotate`, `to_mat4` | `core`, `vec3`, `mat4` |
+| `interpolate.hpp` | `lerp` de vectores y de `Quat`, `nlerp`, `slerp` | `core`, `vec2`, `vec3`, `vec4`, `quat` |
+| `geometry.hpp` | `Ray`, `AABB`, `Sphere`, `Plane`, `Segment`, `aabb_contains_point`, `aabb_overlap`, `closest_point_on_segment` | `vec3` |
+| `intersect.hpp` | `intersect_ray_aabb`, `intersect_ray_sphere`, `intersect_ray_plane` | `core`, `geometry` |
 
-**Resultados.** Mínimo de cada ejecución, en cinco ejecuciones del programa:
+## Convenciones
+
+| Tema | Convención en `m3d` |
+|---|---|
+| Matrices | Almacenadas por columnas (*column-major*) y vectores columna: `M * v`. `M1 * M2 * v` aplica primero `M2`. |
+| Sistema de coordenadas | Mano derecha. La cámara de `look_at` mira hacia `-z`. |
+| Profundidad en NDC | **[0, 1]**, como Vulkan, Direct3D y Unreal (no [−1, 1] como OpenGL por defecto). |
+| Ángulos | En radianes. `radians()` y `degrees()` convierten. |
+| `Vec4` | `w = 1` es un punto y `w = 0` una dirección. El tipo no lo comprueba. |
+| `Mat4{}` | Es la identidad, no la matriz cero. |
+| `Quat` | Almacenado como (x, y, z, w). `Quat{}` es la identidad. |
+| Composición de `Quat` | `q1 * q2` aplica primero `q2`, igual que las matrices. |
+| `reflect(v, n)` | `v` apunta hacia la superficie y `n` es unitaria, como en GLSL y GLM. |
+| Precondiciones | Con `assert`: falla en Debug y no se comprueba en Release. Por ejemplo, `normalize` de un vector nulo o `inverse` de una matriz singular. |
+| Intersecciones | Rayo con dirección normalizada, así que `t` es una distancia. Rozar cuenta como corte. Con el origen dentro de la caja o de la esfera, devuelven `true` con `t_enter` negativo. |
+
+El porqué de cada una, sus alternativas y sus consecuencias, en [docs/CONVENTIONS.md](docs/CONVENTIONS.md).
+
+## Decisiones de diseño
+
+**`Vec2`, `Vec3` y `Vec4` son tipos independientes, no una plantilla.** Una plantilla `Vec<N, T>` evitaría repetir código, pero pierde los miembros `x`, `y`, `z` sin trucos con comportamiento indefinido, y rompe llamadas como `normalize({1, 2, 0})`, porque la deducción de plantillas no funciona con llaves. Se acepta la duplicación, y cada tipo tiene su propia batería de tests.
+
+**Profundidad en [0, 1] y no en [−1, 1].** Es lo que permite usar *reverse-Z*, que reparte mejor la precisión del depth buffer en escenas grandes. OpenGL 4.5 lo admite con `glClipControl`. Elegirlo ahora no cuesta nada; cambiarlo después obligaría a revisar cada test de proyección.
+
+**Precondiciones con `assert`, sin excepciones.** Quien llama es responsable de no normalizar un vector nulo ni invertir una matriz singular. Así no se paga ninguna comprobación en Release ni se depende de excepciones, a cambio de que en Release el error se propague como NaN o como valores sin sentido.
+
+**`constexpr` en todo lo que no usa `std::sqrt`.** Los operadores, `dot`, `cross`, `reflect`, `transpose`, `inverse` y las intersecciones rayo-caja y rayo-plano se pueden evaluar al compilar. `length` y `normalize` no, porque `std::sqrt` no es `constexpr` en C++20.
+
+Más decisiones, como `Quat` como tipo propio y no un alias de `Vec4`, en [docs/DESIGN.md](docs/DESIGN.md).
+
+## Tests y verificación
+
+- **10759 aserciones en 135 casos** de test con [Catch2](https://github.com/catchorg/Catch2), repartidos por módulo en 11 tests de CTest.
+- **21 funciones comparadas con [GLM](https://github.com/g-truc/glm)** en [tests/test_vs_glm.cpp](tests/test_vs_glm.cpp), entre ellas `look_at`, `perspective`, `orthographic`, `inverse`, `slerp` y la matriz MVP completa (`projection * view * model`).
+- **CI en Windows y Linux** con GitHub Actions: configura, compila (incluidos los ejemplos) y ejecuta los tests en cada push.
+- Tests y ejemplos se compilan con `-Wall -Wextra -Wpedantic` (GCC) o `/W4` (MSVC). Con GCC 16.2, sin avisos.
+
+## Rendimiento
+
+[bench/bench_vec.cpp](bench/bench_vec.cpp) compara `length` con `length_squared` sobre un millón de `Vec3` aleatorios.
+
+**Condiciones.** Intel Core i7-1065G7, Windows 11, GCC 16.2 (MSYS2 UCRT64), Release (`-O3 -DNDEBUG`), N = 1 000 000. Vectores generados con semilla fija fuera de la zona cronometrada, resultado observable para que el compilador no elimine los bucles, y el mínimo de 10 repeticiones.
 
 | Ejecución | `length` | `length_squared` |
 |---|---|---|
@@ -41,69 +105,139 @@ Medir sin optimizar no tiene sentido: con `CMAKE_BUILD_TYPE` vacío no se aplica
 | 4 | 1,11 ms | 0,99 ms |
 | 5 | 0,90 ms | 1,21 ms |
 
-No hay diferencia medible: unas veces gana una función y otras la otra, y la variación entre ejecuciones es mayor que la diferencia entre ellas. La predicción previa era que `length` sería 4 o 5 veces más lenta.
+**No hay diferencia medible**, cuando la predicción era que `length` sería 4 o 5 veces más lenta.
 
-**Interpretación.**
+- **Manda la memoria.** Cada pasada mueve unos 16 MB, unos 13 GB/s, del orden del ancho de banda de la RAM. La raíz queda oculta mientras la CPU espera los datos.
+- **La raíz se vectoriza.** GCC usa `sqrtps`, que calcula cuatro raíces en una instrucción.
+- **Con datos en caché** (N = 8000), `length` sale entre 1,1 y 1,5 veces más lenta.
 
-- **Manda la memoria.** Cada pasada lee 12 MB de vectores y escribe 4 MB de resultados, unos 13 GB/s a ~1,2 ms por pasada, del orden del ancho de banda de la RAM de un portátil. La CPU pasa la mayor parte del tiempo esperando datos, y la raíz queda oculta en esa espera.
-- **La raíz se vectoriza.** GCC traduce el bucle a `sqrtps`, que calcula cuatro raíces en una instrucción. Una raíz aislada tarda bastante más que una multiplicación, pero en un bucle largo lo que cuenta es cuántas se terminan por ciclo.
-- **Con datos en caché la diferencia aparece, pero es pequeña.** Con N = 8000 (96 KB, cabe en la caché) y 2000 repeticiones, `length` sale entre 1,1 y 1,5 veces más lenta que `length_squared`.
+`length_squared` sigue siendo la opción correcta para comparar distancias, porque nunca es más lenta, pero la ganancia es pequeña al recorrer muchos datos.
 
-`length_squared` sigue siendo la opción correcta para comparar distancias (`length_squared(a - b) < r * r`): da el mismo resultado y nunca es más lenta. Pero, al recorrer muchos datos en una CPU moderna, la ganancia es pequeña.
+Para ejecutarlo, en un build de Release aparte (el target no se construye por defecto):
 
-## Convenciones
+```bash
+cmake -S . -B build-release -G Ninja -DCMAKE_BUILD_TYPE=Release -DM3D_BUILD_TESTS=OFF
+cmake --build build-release --target bench_vec
+./build-release/bench/bench_vec
+```
 
-### `normalize` y el vector nulo
+## Problemas encontrados
 
-`normalize(v)` tiene como precondición que `v` no sea (casi) nulo: `length_squared(v)` debe ser mayor o igual que `1e-12`, es decir, la longitud de `v` debe ser de al menos `1e-6`. Se comprueba con `nearly_equal(length_squared(v), 0.0f, 1e-12f, 1e-12f)`, es decir, exigiendo que `length_squared(v)` no sea casi cero con una tolerancia de `1e-12`.
+### 1. Un rayo paralelo a una cara de la caja daba un resultado erróneo, sin ningún NaN a la vista
 
-- En Debug, si no se cumple, salta un `assert` y el programa se detiene.
-- En Release (`NDEBUG`) no se comprueba nada: el resultado es NaN o un valor sin sentido, y el NaN se propaga a todo lo que lo use.
+**Diagnóstico:** falló uno de los casos de `intersect_ray_aabb`: el origen sobre el plano de una cara y la dirección paralela a ella. Otro caso casi igual pasaba, pero por casualidad.
 
-Quien llama es responsable de comprobar la longitud antes de normalizar un vector que pueda ser nulo. Se eligió así para no pagar una comprobación en cada llamada en Release y no depender de excepciones.
+**Causa:** en ese eje, el método de los *slabs* calcula `(min - o) / d` con los dos valores a 0, y 0/0 da NaN. Toda comparación con NaN es falsa, así que `std::max(-inf, NaN)` devuelve `-inf`: el NaN desaparece sin avisar, y el resultado depende del orden de los argumentos.
 
-### `reflect` y la normal unitaria
+**Solución:** con `d == 0` en un eje no se divide. Si el origen está fuera de ese *slab*, no hay corte; si está dentro, el eje no limita y se salta.
 
-`reflect(v, n)` tiene como precondición que `n` sea unitaria: `length_squared(n)` debe ser casi `1`. Se comprueba con `nearly_equal(length_squared(n), 1.0f)`, con las tolerancias por defecto de `nearly_equal` (`1e-5` relativa y `1e-5` absoluta). Se compara `length_squared` y no `length` para no calcular una raíz, y así `reflect` puede seguir siendo `constexpr`.
+**Aprendizaje:** un NaN no siempre se propaga; puede perderse en una comparación y dejar un resultado con aspecto normal. Hay que tratar el caso antes de dividir, no después.
 
-- En Debug, si no se cumple, salta un `assert` y el programa se detiene.
-- En Release (`NDEBUG`) no se comprueba nada y el resultado es erróneo pero plausible: no da NaN, da un vector con aspecto razonable. Por ejemplo, `reflect({1,-1,0}, {0,2,0})` devuelve `{1,7,0}` en lugar de `{1,1,0}`, porque la longitud de `n` entra dos veces en la fórmula y la componente normal queda escalada por `|n|²`.
+### 2. Un rayo que atraviesa una esfera lejana por el centro parecía tangente
 
-**Convención de signo.** `v` es la dirección incidente y **apunta hacia la superficie**: es la dirección en la que viaja el rayo o el objeto antes de rebotar. El resultado es la dirección en la que viaja después, y sale de la superficie. La fórmula es `v − 2(v·n)n`. Con esta convención, un vector que choca con la cara frontal cumple `dot(v, n) < 0`. Es la misma convención que el `reflect` de GLSL, HLSL y GLM, y la natural para rayos y para rebotes de velocidades en física.
+**Diagnóstico:** calculando a mano los valores exactos de un caso extremo, con la esfera de radio 1 centrada en (10000, 0, 0): `b = -10000`, `C = 99 999 999` y un discriminante `b² − C = 1`.
 
-Para reflejar un vector que **sale** de la superficie, como el vector `L` del punto hacia la luz en las fórmulas de iluminación, hay que negarlo antes: `reflect(−L, n)`. Si se pasa sin negar, el resultado apunta hacia dentro de la superficie sin que salte ningún error.
+**Causa:** cancelación catastrófica. 99 999 999 no cabe en un `float` y se redondea a 10⁸, así que el discriminante sale 0: restar dos números grandes casi iguales borra todas las cifras significativas. El rayo «parece tangente» y no lo es.
 
-El resultado no depende del sentido de `n`: `n` y `−n` dan el mismo reflejo, porque el signo aparece dos veces en la fórmula y se cancela.
+**Solución:** calcular el discriminante como `r²` menos la distancia al cuadrado del centro a la recta, que opera con valores pequeños y da el mismo resultado en aritmética exacta.
 
-`reflect` no normaliza la normal por dentro. Así evita un `sqrt` y una división en cada llamada, aunque la normal ya sea unitaria, que es el caso habitual. También sigue la misma línea que `normalize` (el que llama es responsable) y el mismo contrato que el `reflect` de GLSL, HLSL y GLM.
+**Aprendizaje:** dos fórmulas equivalentes en papel no lo son en `float`. Basta una resta para perder la precisión, y hay que probar con objetos lejanos y pequeños.
 
-**Por qué `1e-5`.** La tolerancia tiene que aceptar las normales que salen del propio `normalize`, que arrastran error de redondeo. Se midió con un barrido de 100 000 vectores aleatorios de magnitudes entre `1e-3` y `1e5`: el mayor error de `length_squared(normalize(v))` respecto de `1` fue `2.98e-7`, unos pocos pasos mínimos del `float` cerca de 1. El error no depende de la magnitud del vector de partida. Con `1e-5` queda un margen de unas 34 veces sobre ese peor caso, pensado para normales que en el futuro lleguen tras más operaciones, como transformaciones con matrices. `1e-6` también aceptaba todo el barrido, pero con un margen de solo unas 3 veces. En la longitud, `1e-5` sobre `length_squared` equivale a un error de unos `5e-6`, que no se aprecia en un reflejo.
+### 3. La intersección encontraba cajas que estaban detrás del rayo
 
-### `inverse` y la matriz singular
+**Diagnóstico:** en la predicción en papel de un caso con la caja detrás del origen, la condición de los *slabs* (entrada ≤ salida) se cumplía, y la primera versión de la función devolvía `true`.
 
-`inverse(m)`, para `Mat3` y `Mat4`, tiene como precondición que `m` sea invertible: `determinant(m)` no debe ser casi cero. Se comprueba con `nearly_equal(det, 0.0f, 1e-5f, 1e-12f)`. Al comparar con `0`, la tolerancia relativa no actúa, así que el criterio efectivo es absoluto: se rechaza cualquier matriz con `|det| < 1e-12`.
+**Causa:** esa condición describe la **recta** infinita, que sí cruza la caja. El **rayo** solo existe para `t ≥ 0`, y aquí los dos cortes eran negativos.
 
-- En Debug, si no se cumple, salta un `assert` y el programa se detiene.
-- En Release (`NDEBUG`) no se comprueba nada. Con `det` exactamente `0`, `1.0f / det` da infinito, y la matriz resultante sale llena de infinitos o de NaN (`0 · inf`), según la componente, que se propagan a todo lo que la use. Con un `det` distinto de cero pero por debajo del umbral no aparecen NaN: salen valores enormes con aspecto de número normal.
+**Solución:** exigir también `t_exit >= 0`. La misma comprobación se aplicó después a la esfera y, como `t >= 0`, al plano.
 
-Quien llama es responsable de no invertir una matriz que pueda ser singular. Es el mismo contrato que `normalize`, por los mismos motivos: no pagar la comprobación en Release y no depender de excepciones.
+**Aprendizaje:** recta, rayo y segmento son tres preguntas distintas. Cada intersección necesita un test con el objeto detrás.
 
-**Por qué `1e-12`.** El `assert` solo pretende cazar las matrices **claramente degeneradas**, como columnas paralelas o una columna nula, no juzgar si una matriz está mal condicionada. Un umbral absoluto sobre el determinante depende de la escala: una escala uniforme `k` tiene `det = k³`. Con `1e-12`, el `assert` salta con escalas uniformes por debajo de unos `1e-4`. Se descartó `1e-5`, la tolerancia por defecto de `nearly_equal`, porque rechazaría matrices perfectamente invertibles como una escala de `0.02` (`det = 8e-6`). `1e-12` es además el mismo umbral que usa `normalize`. En `Mat4` vale el mismo umbral sin cambiar nada: una `scale` de 4×4 tiene `det = sx · sy · sz · 1`, igual que su equivalente 3×3, porque la fila y la columna homogéneas aportan un `1`.
+### 4. Un `assert` rechazaba rayos válidos
 
-La precondición no tiene test: un `assert` que salta aborta el proceso de tests entero, y en la CI de Windows, que compila en Release, ni siquiera llegaría a comprobarse.
+**Diagnóstico:** para evitar el 0/0 del problema 1, se añadió un `assert` que prohibía el origen sobre cualquier plano de la caja. Al ejecutar los tests, abortó en el caso más normal.
 
-**Cálculo.** La inversa se obtiene por la adjunta, `A⁻¹(r,c) = C(c,r) / det`. En 3×3, los productos vectoriales de las columnas dan directamente las **filas** de la inversa multiplicadas por `det`: la fila 0 es `cross(c1, c2)`, la fila 1 es `cross(c2, c0)` y la fila 2 es `cross(c0, c1)`. Cada una es perpendicular a dos de las columnas, y su producto escalar con la tercera es el producto mixto, es decir, el determinante. Como `Mat3` se guarda por columnas, se construye la matriz con esas filas y se traspone.
+**Causa:** ese caso sale del plano `z = 0` con `d.z` distinto de 0, que es perfectamente válido. El 0/0 solo aparece si además la dirección es 0 en ese eje.
 
-En 4×4 no existe ese atajo con el `cross` de dos vectores, pero la estructura es la misma. `cross(a, b, c)` sobre tres `Vec4` devuelve un vector perpendicular a los tres, cuya componente `i` es el menor 3×3 que queda al quitar la componente `i` de `a`, `b` y `c`, con signo `+ - + -`. Aplicado a las otras tres columnas en orden creciente, da la columna `c` de la matriz de cofactores salvo el signo `(-1)^c`, que `inverse` aplica negando las columnas 1 y 3. Entre los dos signos forman el tablero `(-1)^(r+c)`. Después, igual que en 3×3, se traspone y se divide por `det`.
+**Solución:** quitar el `assert` y tratar el caso con un `if`, como en el problema 1. Más tarde, el rayo paralelo de `intersect_ray_plane` se resolvió igual.
 
-### `constexpr`
+**Aprendizaje:** un `assert` es para errores de quien llama, como una dirección sin normalizar. Un rayo paralelo a una cara es una entrada legítima y se trata en el código.
 
-Todo lo que no depende de `std::sqrt` es `constexpr`: los constructores, los operadores compuestos (`+=`, `-=`, `*=`, `/=`), los binarios (`+`, `-`, `*` por los dos lados, `/` y el `-` unario), `dot`, `length_squared`, `cross`, `reflect`, `min`, `max` y la comparación con `nearly_equal`. Se pueden usar en expresiones constantes, como un `static_assert` o una constante `constexpr`, y evaluarse al compilar.
+### 5. Un rayo paralelo al plano, a 1e-6 de distancia, no contaba como contenido en él
 
-`constexpr` permite la evaluación en compilación, pero no la obliga: si se llama con valores que solo se conocen en ejecución, genera el mismo código que una función normal, así que no tiene coste.
+**Diagnóstico:** falló uno de los tests añadidos para comprobar el margen del caso «contenido» de `intersect_ray_plane`.
 
-Los operadores compuestos son `constexpr` para que los operadores binarios, construidos sobre ellos, también puedan serlo, sin duplicar la lógica componente a componente. Así, cualquier función que se escriba con operadores, como `reflect`, conserva el `constexpr`.
+**Causa:** se comparaba `dot(n, o)` con `k` con márgenes de `1e-15`. Un `float` cerca de 1 solo distingue pasos de unos `1e-7`, así que ese margen equivale en la práctica a un `==`.
 
-Los `assert` de las precondiciones (por ejemplo, el divisor distinto de cero en `/=`) siguen funcionando en una evaluación en compilación: si la condición no se cumple, el error aparece al compilar en vez de al ejecutar.
+**Solución:** usar el margen por defecto de `nearly_equal`, `1e-5`.
 
-`length`, `normalize` y `distance` **no** son `constexpr`, porque dependen de `std::sqrt`, que no lo es en C++20 (MSVC lo rechaza). Se prefirió eso a reimplementar la raíz cuadrada. El valor absoluto, en cambio, sí se reimplementó (`m3d::absolute`), porque `std::abs` tampoco es `constexpr` en C++20 y escribirlo es trivial.
+**Aprendizaje:** una tolerancia tiene que estar por encima de la resolución del tipo y del error que arrastran los datos. `1e-15` tiene sentido en `double`, no en `float`.
+
+### 6. El cubo ASCII salía deformado, solo con los vértices, o el programa se cerraba sin mensaje
+
+**Diagnóstico:** fallos sucesivos al escribir [examples/ascii_cube.cpp](examples/ascii_cube.cpp), el primer programa completo que usa la biblioteca.
+
+**Causa:** casi siempre, divisiones entre enteros. El `aspect` se calculaba como `H * 2 / W`, que trunca (y además estaba invertido); `t = j / n` en enteros solo daba 0 o 1, así que cada arista se quedaba en sus dos extremos; y una división entera por cero cerraba el programa sin mensaje.
+
+**Solución:** convertir a `float` de forma explícita con `static_cast` y tratar aparte el caso `n == 0`.
+
+**Aprendizaje:** viniendo de JavaScript, donde todos los números son `double`, `3 / 2` da 1,5; en C++, entre enteros, da 1. Ninguno de los fallos estaba en `m3d`: el cubo confirmó las convenciones de signos y el orden de las matrices.
+
+## Limitaciones conocidas
+
+- **Solo `float`.** No hay versión en `double`. Con coordenadas de mundo grandes se pierde precisión: un `float` cerca de 10 000 solo distingue pasos de unas milésimas.
+- **Las precondiciones solo se comprueban en Debug.** En Release, `normalize` de un vector nulo o `inverse` de una matriz singular devuelven NaN o valores sin sentido, sin avisar. Es una decisión: no pagar la comprobación en cada llamada ni depender de excepciones.
+- **Sin `install` ni `find_package`.** Para usarla en otro proyecto hay que incluir el repositorio con `add_subdirectory` o `FetchContent`.
+- **Sin SIMD explícito.** Los tipos son `struct` de `float` sueltos. El compilador vectoriza los bucles que puede, pero no hay versiones con SSE o AVX.
+- **Las precondiciones no tienen tests.** Un `assert` que salta aborta el ejecutable de tests entero, así que comprobarlas exigiría un ejecutable aparte por caso.
+
+## Compilar y ejecutar
+
+**Requisitos:** CMake 3.28 o posterior y un compilador de C++20. Probado con GCC 16.2 en Windows (MSYS2 UCRT64) y, en la CI, con el compilador por defecto de `ubuntu-latest` y `windows-latest`. Los tests descargan Catch2 y GLM con `FetchContent`, así que la primera configuración necesita conexión.
+
+```bash
+git clone https://github.com/AFR540/m3d.git
+cd m3d
+cmake -S . -B build -DCMAKE_BUILD_TYPE=Release
+cmake --build build --config Release
+ctest --test-dir build -C Release --output-on-failure
+```
+
+| Opción de CMake | Por defecto | Qué hace |
+|---|---|---|
+| `M3D_BUILD_TESTS` | `ON` | Compila `m3d_test` y descarga Catch2 y GLM. |
+| `M3D_BUILD_EXAMPLES` | `ON` | Compila los ejemplos de `examples/`. |
+
+**El cubo ASCII** necesita una terminal que entienda secuencias ANSI (Windows Terminal, o cualquiera de Linux) de al menos 80 columnas por 40 filas. Se para con `Ctrl+C`.
+
+```bash
+./build/examples/ascii_cube
+```
+
+**Usar `m3d` en otro proyecto.** Es una biblioteca *header-only* expuesta como target `INTERFACE` de CMake:
+
+```cmake
+set(M3D_BUILD_TESTS OFF)
+set(M3D_BUILD_EXAMPLES OFF)
+add_subdirectory(m3d)
+target_link_libraries(mi_app PRIVATE m3d)
+```
+
+## Estructura del repositorio
+
+```
+m3d/
+├── include/m3d/     cabeceras de la biblioteca
+├── tests/           tests de Catch2, uno por módulo, y la comparación con GLM
+├── examples/        ascii_cube.cpp y quickstart.cpp
+├── bench/           benchmark de length frente a length_squared
+├── docs/            CONVENTIONS.md, DESIGN.md y el GIF
+└── .github/         workflow de la CI
+```
+
+## Créditos y licencia
+
+- [Catch2](https://github.com/catchorg/Catch2) v3.16.0 (Boost Software License 1.0), solo para los tests.
+- [GLM](https://github.com/g-truc/glm) 1.0.3 (licencia MIT), solo para los tests de comparación.
+
+`m3d` se distribuye con licencia MIT: ver [LICENSE](LICENSE).
