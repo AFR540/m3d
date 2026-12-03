@@ -25,3 +25,22 @@ jobs:
 
       - name: Run tests
         run: ctest --test-dir build --output-on-failure -C Release
+
+  sanitizers:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Configure
+        run: |
+          cmake -S . -B build \
+            -DCMAKE_BUILD_TYPE=Debug \
+            -DCMAKE_CXX_FLAGS="-fsanitize=address -fsanitize=undefined -fno-omit-frame-pointer -fno-sanitize-recover=all" \
+            -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address -fsanitize=undefined"
+
+      - name: Compile project
+        run: cmake --build build --verbose
+
+      - name: Run tests
+        run: ctest --test-dir build --output-on-failure
