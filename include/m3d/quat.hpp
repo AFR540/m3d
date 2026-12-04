@@ -7,6 +7,11 @@
 
 namespace m3d
 {
+    /// @brief Quaternion para representar rotaciones.
+    ///
+    /// Se guarda como (x, y, z, w): la parte vectorial delante y la escalar, `w`,
+    /// al final (ver CONVENTIONS.md). `Quat{}` es la identidad, (0, 0, 0, 1).
+    /// Para representar una rotación tiene que ser unitario.
     struct Quat
     {
         f32 x{}, y{}, z{}, w{1.0f};
@@ -14,6 +19,8 @@ namespace m3d
         constexpr Quat() = default;
         constexpr Quat(f32 a, f32 b, f32 c, f32 d) : x(a), y(b), z(c), w(d) {}
 
+        /// @brief Acceso por índice: 0 = x, 1 = y, 2 = z, 3 = w.
+        /// @pre 0 <= i < 4 (assert en Debug).
         f32 &operator[](int i)
         {
             assert(i >= 0 && i < 4);
@@ -32,6 +39,8 @@ namespace m3d
                 return x; // This should never happen
             }
         }
+        /// @brief Versión `const` del acceso por índice.
+        /// @pre 0 <= i < 4 (assert en Debug).
         const f32 &operator[](int i) const
         {
             assert(i >= 0 && i < 4);
@@ -78,6 +87,8 @@ namespace m3d
             return *this;
         }
 
+        /// @brief Divide cada componente entre `scalar`, multiplicando por el inverso.
+        /// @pre scalar != 0 (assert en Debug).
         constexpr Quat &operator/=(f32 scalar)
         {
             assert(scalar != 0.0f); // Prevent division by zero
@@ -118,6 +129,10 @@ namespace m3d
         return a *= b;
     }
 
+    /// @brief Producto de Hamilton: compone rotaciones.
+    ///
+    /// `a * b` aplica primero `b` y después `a`, como con matrices (ver CONVENTIONS.md).
+    /// No es conmutativo.
     constexpr Quat operator*(const Quat &a, const Quat &b)
     {
         const Vec3 a3 = Vec3{a.x, a.y, a.z};
@@ -130,11 +145,17 @@ namespace m3d
                     a.w * b.w - dot(a3, b3)};
     }
 
+    /// @brief Quaternion entre escalar, componente a componente.
+    /// @pre b != 0 (assert de operator/=, en Debug).
     constexpr Quat operator/(Quat a, const f32 &b)
     {
         return a /= b;
     }
 
+    /// @brief Rotación de `rad` radianes sobre el eje `n`: (n·sin(rad/2), cos(rad/2)).
+    /// @param n   Eje de giro.
+    /// @param rad Ángulo en radianes. Positivo según la regla de la mano derecha.
+    /// @pre n unitario (assert en Debug).
     inline Quat from_axis_angle(const Vec3 &n, f32 rad)
     {
         assert(nearly_equal(length_squared(n), 1.0f));
@@ -144,16 +165,25 @@ namespace m3d
         return Quat{n.x * s, n.y * s, n.z * s, w};
     }
 
+    /// @brief Producto escalar de las 4 componentes.
+    ///
+    /// Si es negativo, el camino corto hacia `v2` pasa por `-v2`, que es la misma
+    /// rotación. slerp y nlerp lo usan para elegirlo.
     constexpr f32 dot(const Quat &v1, const Quat &v2)
     {
         return v1.x * v2.x + v1.y * v2.y + v1.z * v2.z + v1.w * v2.w;
     }
 
+    /// @brief Conjugado: niega la parte vectorial.
+    ///
+    /// Con un quaternion unitario es la rotación inversa, y más barato que inverse.
     constexpr Quat conjugate(const Quat &q)
     {
         return {-q.x, -q.y, -q.z, q.w};
     }
 
+    /// @brief Inversa general: conjugate(q) / |q|². Con un quaternion unitario basta conjugate.
+    /// @pre q no es el quaternion nulo (assert en Debug).
     constexpr Quat inverse(const Quat &q)
     {
         f32 lengthSquared = dot(q, q);
@@ -161,6 +191,8 @@ namespace m3d
         return conjugate(q) / lengthSquared;
     }
 
+    /// @brief Quaternion unitario: la misma rotación, sin error acumulado de longitud.
+    /// @pre q no es el quaternion nulo (assert en Debug).
     inline Quat normalize(const Quat &q)
     {
         f32 lengthSquared = dot(q, q);
@@ -170,6 +202,11 @@ namespace m3d
         return Quat{q.x / l, q.y / l, q.z / l, q.w / l};
     }
 
+    /// @brief Aplica la rotación de `q` al vector `v`.
+    ///
+    /// Equivale a q * v * conjugate(q), con `v` como quaternion puro, pero con dos
+    /// productos vectoriales en lugar de dos productos de Hamilton.
+    /// @pre q unitario (assert en Debug).
     constexpr Vec3 rotate(const Quat &q, const Vec3 &v)
     {
         assert(nearly_equal(dot(q, q), 1.0f));
@@ -179,6 +216,8 @@ namespace m3d
         return v + 2 * q.w * cross_uv + 2 * cross(u, cross_uv);
     }
 
+    /// @brief Matriz de rotación equivalente: sus columnas son los ejes x, y, z rotados por `q`.
+    /// @pre q unitario (assert de rotate, en Debug).
     constexpr Mat4 to_mat4(const Quat &q)
     {
         // rotate assert will detect unnormalized quat in debug mode
@@ -189,6 +228,10 @@ namespace m3d
             {0, 0, 0, 1}};
     }
 
+    /// @brief Igualdad aproximada, componente a componente.
+    ///
+    /// `q` y `-q` son la misma rotación, pero aquí no son casi iguales. Para comparar
+    /// rotaciones, comparar to_mat4.
     constexpr bool nearly_equal(const Quat &a, const Quat &b, f32 epsilon = 1e-5f, f32 abs_eps = 1e-5f)
     {
         return nearly_equal(a.x, b.x, epsilon, abs_eps) &&

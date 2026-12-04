@@ -8,6 +8,15 @@
 
 namespace m3d
 {
+
+    /// @brief Intersección de un rayo con AABB en el espacio 3D
+    ///
+    /// @param r Rayo con origen y dirección
+    /// @param b AABB en el espacio 3D
+    /// @param t_enter en que momento el rayo entra en el AABB, en unidades del mundo. Si el rayo empieza dentro del AABB, t_enter negativo. Valor por referencia
+    /// @param t_exit  en que momento el rayo sale del AABB, en unidades del mundo. Valor por referencia
+    /// @return verdadero si intersectan (un rayo que roza, es decir, tangente, cuenta como intersectar) falso si no. Si AABB está detrás del origen del rayo, devuelve false. Si false, t_enter y t_exit son inválidos.
+    /// @pre longitud de la dirección del rayo al cuadrado = 1, es decir, dirección del rayo normalizada
     constexpr bool intersect_ray_aabb(const Ray &r, const AABB &b, f32 &t_enter, f32 &t_exit)
     {
         // Precondicion: d normalizada, para que t sea distancia en unidades del mundo.
@@ -43,6 +52,15 @@ namespace m3d
         return t_enter <= t_exit && t_exit >= 0;
     }
 
+    /// @brief Intersección de un rayo con una esfera en el espacio 3D
+    ///
+    /// @param r Rayo con origen y dirección
+    /// @param s Esfera en el espacio 3D
+    /// @param t_enter en que momento el rayo entra en la esfera, en unidades del mundo. Si el rayo empieza dentro de la esfera, t_enter negativo. Valor por referencia
+    /// @param t_exit en que momento el rayo sale de la esfera, en unidades del mundo. Valor por referencia
+    /// @return verdadero si intersectan (un rayo que roza, es decir, tangente, cuenta como intersectar) falso si no. Si la esfera está detrás del origen del rayo, devuelve false. Si false, t_enter y t_exit son inválidos.
+    /// @pre longitud de la dirección del rayo al cuadrado = 1, es decir, dirección del rayo normalizada
+    /// @pre radio de la esfera >= 0, con radio 0 se considera un punto
     inline bool intersect_ray_sphere(const Ray &r, const Sphere &s, f32 &t_enter, f32 &t_exit)
     {
         assert(nearly_equal(length_squared(r.d), 1.0f));
@@ -69,6 +87,14 @@ namespace m3d
         return t_exit >= 0;
     }
 
+    /// @brief Intersección de un rayo con un plano en el espacio 3D
+    ///
+    /// @param r Rayo con origen y dirección
+    /// @param p Plano en el espacio 3D
+    /// @param t momento en que el rayo atraviesa el plano, en unidades del mundo. Si está contenido en el plano, t = 0.0f
+    /// @return true si el rayo atraviesa el plano o está contenido en él, false si no. Si false, t es inválido
+    /// @pre longitud de la dirección del rayo al cuadrado = 1, es decir, dirección del rayo normalizada
+    /// @pre longitud de la normal del plano al cuadrado = 1, es decir, plano con vector normal normalizado
     constexpr bool intersect_ray_plane(const Ray &r, const Plane &p, f32 &t)
     {
         assert(nearly_equal(length_squared(r.d), 1.0f));
