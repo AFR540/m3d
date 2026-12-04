@@ -1,6 +1,7 @@
 #pragma once
 #include <algorithm>
 
+/// @brief Biblioteca de matemáticas 3D
 namespace m3d
 {
     /// @brief Tipo escalar de toda la biblioteca: m3d solo trabaja con `float`.
