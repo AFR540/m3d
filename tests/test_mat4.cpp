@@ -101,6 +101,42 @@ TEST_CASE("Mat4: Rotaciones matriz", "[mat4]")
     REQUIRE(nearly_equal(m3d::rotate_z(2.0f) * m3d::rotate_z(3.0f), m3d::rotate_z(2.0f + 3.0f)));
 }
 
+// Bloqueo de cardan (gimbal lock) con angulos de Euler en el orden
+// M = rotate_y(yaw) * rotate_x(pitch) * rotate_z(roll).
+// Con pitch = 90 grados, rotate_x lleva el eje z del roll a -y, el mismo eje
+// que el yaw pero al reves: el roll resta del yaw y M solo depende de yaw - roll.
+// Se pierde un grado de libertad. Ver docs/MATH_NOTES.md.
+// Prediccion escrita antes de ejecutar (alumno, 4 dic 2026).
+TEST_CASE("Mat4: Gimbal lock con pitch de 90 grados", "[mat4][gimbal]")
+{
+    const auto euler = [](m3d::f32 yaw_deg, m3d::f32 pitch_deg, m3d::f32 roll_deg)
+    {
+        return m3d::rotate_y(m3d::radians(yaw_deg)) *
+               m3d::rotate_x(m3d::radians(pitch_deg)) *
+               m3d::rotate_z(m3d::radians(roll_deg));
+    };
+
+    SECTION("pitch 90: dos pares con la misma resta yaw - roll dan la misma matriz")
+    {
+        // (40, 10) y (70, 40): yaw - roll = 30 en los dos
+        REQUIRE(nearly_equal(euler(40, 90, 10), euler(70, 90, 40)));
+    }
+
+    SECTION("pitch 90: un par con otra resta da otra matriz")
+    {
+        // Control: (80, 30) tiene yaw - roll = 50, no 30. Si este REQUIRE pasara
+        // con cualquier par, el anterior no demostraria nada.
+        REQUIRE_FALSE(nearly_equal(euler(40, 90, 10), euler(80, 90, 30)));
+    }
+
+    SECTION("pitch 30: los mismos dos pares ya no coinciden")
+    {
+        // Lejos de 90 grados el eje del roll no coincide con el del yaw,
+        // y los tres angulos son independientes: no hay bloqueo.
+        REQUIRE_FALSE(nearly_equal(euler(40, 30, 10), euler(70, 30, 40)));
+    }
+}
+
 TEST_CASE("Mat4: Determinante matriz", "[mat4]")
 {
     m3d::Mat4 A = {{1, 0, 2, -1}, {2, 1, 0, 3}, {0, 4, 1, 0}, {3, -1, 1, 2}};
