@@ -2,7 +2,7 @@ PROJECT_NAME           = m3d
 PROJECT_BRIEF          = "Biblioteca de matemáticas 3D en C++20"
 OUTPUT_LANGUAGE        = Spanish
 
-INPUT                  = include/m3d README.md
+INPUT                  = include/m3d README.md docs/CONVENTIONS.md docs/DESIGN.md
 USE_MDFILE_AS_MAINPAGE = README.md
 IMAGE_PATH             = docs
 
@@ -10,5 +10,5 @@ OUTPUT_DIRECTORY       = build/doxygen
 GENERATE_LATEX         = NO
 
 QUIET                  = YES
-WARN_IF_UNDOCUMENTED   = YES
-WARN_NO_PARAMDOC       = YES
+WARN_IF_UNDOCUMENTED   = NO
+WARN_NO_PARAMDOC       = NO
