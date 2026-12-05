@@ -25,7 +25,7 @@ jobs:
         run: sudo apt-get update && sudo apt-get install doxygen -y
 
       - name: Build docs
-        run: doxygen Doxyfile
+        run: mkdir -p build/doxygen && doxygen Doxyfile
       
       - name: Upload pages artifact
         uses: actions/upload-pages-artifact@v5
