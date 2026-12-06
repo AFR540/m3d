@@ -4,6 +4,7 @@
 
 [![CI](https://github.com/AFR540/m3d/actions/workflows/ci.yml/badge.svg)](https://github.com/AFR540/m3d/actions)
 [![Licencia: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
+[![Documentación Doxygen](https://img.shields.io/badge/docs-Doxygen-blueviolet)](https://afr540.github.io/m3d/)
 
 ![Cubo en alambre girando, dibujado con caracteres ASCII por examples/ascii_cube.cpp](docs/ascii_cube.gif)
 
@@ -86,7 +87,7 @@ Más decisiones, como `Quat` como tipo propio y no un alias de `Vec4`, en [docs/
 
 ## Tests y verificación
 
-- **10759 aserciones en 135 casos** de test con [Catch2](https://github.com/catchorg/Catch2), repartidos por módulo en 11 tests de CTest.
+- **10762 aserciones en 136 casos** de test con [Catch2](https://github.com/catchorg/Catch2), repartidos por módulo en 11 tests de CTest.
 - **21 funciones comparadas con [GLM](https://github.com/g-truc/glm)** en [tests/test_vs_glm.cpp](tests/test_vs_glm.cpp), entre ellas `look_at`, `perspective`, `orthographic`, `inverse`, `slerp` y la matriz MVP completa (`projection * view * model`).
 - **CI en Windows y Linux** con GitHub Actions: configura, compila (incluidos los ejemplos) y ejecuta los tests en cada push.
 - Tests y ejemplos se compilan con `-Wall -Wextra -Wpedantic` (GCC) o `/W4` (MSVC). Con GCC 16.2, sin avisos.
